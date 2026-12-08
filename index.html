@@ -203,7 +203,7 @@ body.focused #panel{transform:none}
 .axis:hover i em{opacity:1}
 .axis .avg{position:absolute;top:0;width:3px;height:34px;z-index:1;margin-left:-1.5px;background:var(--ink)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
-.ladder{position:relative;height:260px;margin:40px 0 36px 26px;display:grid;grid-template-columns:repeat(3,1fr);border-left:1.5px solid var(--ink)}
+.ladder{position:relative;height:260px;margin:40px 0 56px 26px;display:grid;grid-template-columns:repeat(3,1fr);border-left:1.5px solid var(--ink)}
 .lticks{position:absolute;inset:0;pointer-events:none}
 .lticks span{position:absolute;left:-24px;transform:translateY(-50%);font-size:12px;color:var(--mute);width:18px;text-align:right}
 .lgrid{position:absolute;left:0;right:0;border-top:1px dashed var(--grid)}
@@ -213,7 +213,8 @@ body.focused #panel{transform:none}
 .lf:hover{transform:translate(-50%,-50%) scale(1.6);z-index:3}
 .lavg{position:absolute;left:8%;right:8%;border-top:3px solid var(--ink);border-radius:2px}
 .lavg span{position:absolute;left:-2px;top:-24px;background:var(--bg);padding:0 3px;line-height:1.1;z-index:2;font-size:20px;font-weight:700}
-.lname{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-weight:600;font-size:15px}
+.lname small{display:block;font-weight:400;font-size:13px;color:var(--mute)}.lname small b{color:var(--ink);font-weight:700}
+.lname{position:absolute;bottom:-46px;left:0;right:0;text-align:center;font-weight:600;font-size:15px}
 .sc{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
 .sc th{font-weight:500;color:var(--mute);font-size:13px;text-align:center;padding:0 0 6px}
 .sc td{padding:5px 3px;border-top:1px solid var(--grid)}
@@ -499,7 +500,7 @@ function ladder(c){
   const cols=CATS.map((k,j)=>{
     const groups={};scorers.forEach(r=>{const v=c.ratings[k][r.i];if(v!=null)(groups[v]=groups[v]||[]).push(r)});
     const faces=Object.entries(groups).flatMap(([v,rs])=>rs.map((r,n)=>`<img class="lf" src="${FACE(esc(r.name))}" alt="${esc(r.name)} ${v}" title="${esc(r.name)}: ${v}" style="top:${Y(+v)}%;left:calc(50% + ${(n-(rs.length-1)/2)*30}px)">`)).join('');
-    return `<div class="lcol"><div class="lavg" style="top:${Y(c.avg[k])}%"><span class="hand">${f1(c.avg[k])}</span></div>${faces}<div class="lname">${k==='aesthetic'?'look':k}</div></div>`;
+    return `<div class="lcol"><div class="lavg" style="top:${Y(c.avg[k])}%"></div>${faces}<div class="lname">${k==='aesthetic'?'look':k}<small>avg <b>${f1(c.avg[k])}</b></small></div></div>`;
   }).join('');
   return `<div class="ladder"><div class="lticks">${ticks.map(t=>`<span style="top:${Y(t)}%">${t}</span>`).join('')}</div>${ticks.map(t=>`<i class="lgrid" style="top:${Y(t)}%"></i>`).join('')}${cols}</div>`;
 }
