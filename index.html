@@ -195,6 +195,8 @@ body.focused #panel{transform:none}
 .big{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
 .big b{font-size:56px;line-height:1;font-weight:700}
 .big span{font-size:18px}
+.big .of10{font-size:22px;font-weight:600;color:var(--mute);margin-left:-6px;margin-right:6px}
+.sclab{font-size:13px;font-weight:600;text-transform:none;color:var(--mute);margin:4px 0 -2px}
 .chip{display:inline-block;background:var(--tile);border-radius:999px;padding:3px 12px;font-size:14px;margin:0 6px 6px 0;white-space:nowrap}
 .cat{margin:18px 0 0}
 .cat .lab{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
@@ -546,7 +548,7 @@ function renderPanel(c){
   panel.innerHTML=`<button class="close" aria-label="Close">✕</button>
   <h2 class="hand">${esc(c.name)}</h2>
   <p class="meta">${esc(c.bakery.name)} · ${esc(c.bakery.neighborhood)} · $${c.price.toFixed(2)}</p>
-  <div class="big"><b>${f2(c.score)}</b><span>#${c.rank} of ${cookies.length}</span></div>
+  <div class="sclab">Score</div><div class="big"><b>${f2(c.score)}</b><span class="of10">/10</span><span>#${c.rank} of ${cookies.length}</span></div>
   <span class="chip">${f2(c.perDollar)} points per $</span><span class="chip">bakery overall ${f1(c.bakery.avgOverall)}</span><span class="chip">spread ${c.spread} on ${c.spreadCat}</span>
   ${ladder(c)}
   <table class="sc"><thead><tr><th></th>${CATS.map(k=>`<th>${k==='aesthetic'?'look':k}</th>`).join('')}<th>avg</th></tr></thead><tbody>
@@ -725,6 +727,13 @@ document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.d
       bub.style.cssText=`--rot:${((rr(1)-.5)*4).toFixed(2)}deg;--r1:${14+rr(2)*18|0}px;--r2:${16+rr(3)*20|0}px;--r3:${12+rr(4)*18|0}px;--r4:${14+rr(5)*18|0}px;--tl:${innerWidth<600?12:22}px;--tw:${innerWidth<600?9:16};--tlen:${innerWidth<600?7:14};--tr:${(rr(7)-.5)*30|0}deg;--ml:0%;--bw:${innerWidth<600?2:3}px;left:${x}%;top:72%`;
       bub.innerHTML=`<span class="sb">${esc(t)}</span>`;st.append(bub);
       const fh=w.offsetHeight;const off=innerWidth<600?16:30;bub.style.transform=`translate(-${off}px,calc(-100% - ${fh+(innerWidth<600?10:42)}px))`;
+      /* if the bubble would run off the right edge, flip it to extend left with the tail on its right */
+      {const r=bub.getBoundingClientRect(),vw=document.documentElement.clientWidth;
+        if(r.right>vw-14){const bw=bub.offsetWidth,tl=parseFloat(bub.style.getPropertyValue('--tl')),tw=innerWidth<600?9:16,tx=bw-tl-tw;
+          bub.style.setProperty('--tl',tx+'px');bub.style.setProperty('--tr',(-Math.abs(parseFloat(bub.style.getPropertyValue('--tr'))||0))+'deg');
+          bub.style.transform=bub.style.transform.replace(/translate\(-?\d+(\.\d+)?px/,`translate(-${tx+tw/2}px`);}
+        const r3=bub.getBoundingClientRect();if(r3.right>vw-6){bub.style.transform=bub.style.transform.replace(/translate\(-?\d+(\.\d+)?px/,m=>`translate(${parseFloat(m.slice(10))-(r3.right-vw+6)}px`)}
+        const r2=bub.getBoundingClientRect();if(r2.left<6){bub.style.transform=bub.style.transform.replace(/translate\(-?\d+(\.\d+)?px/,m=>`translate(${parseFloat(m.slice(10))+(6-r2.left)}px`)}}
       drawBubble(bub,seed);
       setTimeout(()=>{bub?.remove();bub=null;res()},2600+t.length*45);
     });
