@@ -395,7 +395,7 @@ function layout(){
     const z=mix(-200,depth*R,as);
     const op=clamp(rise*3,0,1);it.el.style.opacity=op>=1?'':op;
     it.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${z}px) rotateY(${a*as}deg) rotateZ(${it.twist*(1-as)+hz(3.1)*shk*.3}deg)`;
-    it.el.classList.toggle('bs',Math.cos(a*as*Math.PI/180)<0);it.el.style.setProperty('--lit',(.6+(depth+1)*.2).toFixed(3));
+    {const A=a*as*Math.PI/180,P=1400;/* which face points at the camera (at z=P), not just which way the card is turned */it.el.classList.toggle('bs',Math.sin(A)*(0-x)+Math.cos(A)*(P-z)<0);}it.el.style.setProperty('--lit',(.6+(depth+1)*.2).toFixed(3));
     it.el.style.zIndex=Math.round((depth+1)*100);
   });
 }
