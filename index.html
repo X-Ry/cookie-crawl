@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cookie Crawl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful, HEYTEA-sticker: white, black ink, cookie is the only warmth
+   IDEA cup-sticker scorecards orbiting like a slow tornado
+   PICTURE six two-faced cookies on a CSS-3D ring
+   COLOUR white/#f3f3f3, ink #111, warm cookie art only
+   TYPE Jost UI + Gaegu hand-lettering; LAYOUT ring full-bleed, side panel on focus */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--tile:light-dark(#f3f3f3,#1e1e1e);--ink:light-dark(#111,#eee);--mute:light-dark(#8a8a8a,#8f8f8f);--grid:light-dark(#e6e6e6,#2c2c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+.hand{font-family:Gaegu,"Comic Sans MS",cursive}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);font-size:22px;transition:opacity .5s}
+body.ready #loader{opacity:0;pointer-events:none}
+body:not(.ready) #ring{visibility:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loader" class="hand" role="status"><span>baking… <b id="lp">0</b>%</span></div>
+<style>
+header{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px);pointer-events:none}
+header>*{pointer-events:auto}
+.brand{font-size:26px;font-weight:700;line-height:1;text-decoration:none;color:var(--ink)}
+.brand small{display:block;font:500 13px Jost,sans-serif;color:var(--mute)}
+nav{display:flex;gap:6px;background:var(--tile);border-radius:999px;padding:4px}
+nav a{white-space:nowrap;padding:9px 16px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;min-height:40px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+body.stats header{background:var(--bg);box-shadow:0 1px 0 var(--grid);pointer-events:auto}
+@media(max-width:600px){header{flex-direction:column;align-items:flex-start;gap:10px}.brand{font-size:22px}nav a{padding:8px 12px;font-size:14px;min-height:36px}}
+</style>
+<header>
+  <a class="brand hand" href="#">if you give code golf a cookie</a>
+  <nav><a href="#" id="nav-ring">Scorecards</a><a href="#cookies" id="nav-cookies">Bakeries</a><a href="#stats" id="nav-stats">Master stats</a></nav>
+</header>
+
+<style>
+#ring{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none}
+#ring.dragging{cursor:grabbing}
+.stage{position:absolute;left:50%;top:54%;width:0;height:0;perspective:1400px}
+.spin{position:absolute;inset:0;transform-style:preserve-3d}
+.card{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;transform-style:preserve-3d;width:calc(var(--cw) * var(--wf,1));aspect-ratio:var(--ratio,1.2)}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.65,0,.25,1)}
+.face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:brightness(var(--lit,1));pointer-events:none;user-select:none}
+.solo .face.front{visibility:visible!important}
+.card.real .face.back{transform:rotateY(180deg) scaleX(-1)}
+.card.bs .face.front,.card:not(.bs) .face.back{visibility:hidden}
+.face.back{transform:rotateY(180deg) scale(var(--back-scale,1))}
+.card .tag{position:absolute;left:50%;top:100%;transform:translate(-50%,8px);white-space:nowrap;font-size:14px;font-weight:500;background:var(--bg);padding:2px 10px;border-radius:999px;opacity:.85;backface-visibility:hidden}
+.hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:var(--mute);font-size:18px;white-space:nowrap;transition:opacity .4s}
+#ring.explored .hint{opacity:0}
+body.focused .hint{opacity:0}
+.tagline{position:fixed;left:max(4vw,16px);bottom:22px;max-width:320px;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.tagline{display:none}}
+</style>
+<main id="ring" tabindex="0" aria-label="Cookie tornado. Drag or use arrow keys to spin; select a cookie for its stats.">
+  <div class="stage"><div class="spin" id="spin"></div></div>
+</main>
+
+<style>
+#town{position:fixed;inset:0;display:none;overflow:hidden;background:var(--bg)}
+body.town #town{display:block}
+body.town #ring{display:none}
+.tstage{position:absolute;left:50%;top:calc(50% + var(--hh,80px)/2);width:min(96vw,calc((100vh - var(--hh,80px) - 30px) * 1.5));aspect-ratio:3/2;transform:translate(-50%,-50%)}
+@media(max-width:600px){.tstage{width:104vw}.shop .sign{top:-24px;padding:0 8px}}
+.tstage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tstage>svg.front{z-index:3;pointer-events:none}
+.tstage>svg{pointer-events:none}.tstage .boom{pointer-events:all;cursor:pointer}
+.tstage .gone{display:none}
+.expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
+.tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tstage .thin{stroke-width:1.4}
+.tstage .fillw{fill:var(--bg)}
+.tstage .fillg{fill:light-dark(#f6f6f6,#1a1a1a)}
+.tstage .far{stroke:light-dark(#c4c4c4,#555)}.tstage .mid{stroke:light-dark(#8a8a8a,#888)}
+.shops{position:absolute;inset:0;perspective:1100px;pointer-events:none}.shop{pointer-events:auto}
+.shop{position:absolute;bottom:45%;padding:0;border:0;background:none;cursor:pointer;transform-style:preserve-3d}
+.shop img{display:block;width:100%;height:auto;filter:saturate(.85)}
+.shop .sign{position:absolute;left:50%;top:-34px;transform:translateX(-50%) rotate(-2deg);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:1px 14px;font-size:clamp(14px,1.8vw,22px);white-space:nowrap;font-weight:700}
+.shop:hover .sign,.shop:focus-visible .sign{background:var(--ink);color:var(--bg)}
+#s-beatrix{left:34%;width:33%;bottom:calc(38% + 20px);z-index:2}
+#s-sarima{left:1%;width:37%;bottom:34%;z-index:1}
+#s-levain{right:1%;width:34%;bottom:35%;z-index:3}
+.shop .sign{z-index:3;top:-30px}
+#s-sarima .sign{left:36%}#s-levain .sign{left:62%;top:-22px}
+.shop img{transform-origin:0 0}
+.train{animation:train 14s linear infinite}
+@keyframes train{0%{transform:translateX(-300px);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateX(1180px);opacity:0}}
+.bird{animation:bird 9s ease-in-out infinite alternate}
+@keyframes bird{to{transform:translate(160px,-20px)}}
+.ttip{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);color:var(--mute);font-size:18px;white-space:nowrap}
+
+#shopview{position:fixed;inset:0;z-index:12;display:none;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(4px)}
+body.inshop #shopview{display:block}
+.sv-head{z-index:2;pointer-events:none;position:absolute;left:0;right:0;top:calc(var(--hh,80px) + 8px);text-align:center;padding:0 16px}
+.sv-head h2{margin:0;font-size:clamp(32px,6vw,56px);line-height:1}
+.sv-head p{margin:6px 0 0;color:var(--mute)}
+.sv-back{z-index:3;position:absolute;left:max(4vw,16px);top:calc(var(--hh,80px) + 12px);border:1.5px solid var(--ink);background:var(--bg);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:44px;font-weight:500}
+.sv-stage{position:absolute;left:0;right:0;top:calc(var(--hh,80px) + 150px);bottom:6vh;display:flex;align-items:center;justify-content:center;gap:clamp(16px,6vw,90px);perspective:900px}
+@media(max-width:600px){.sv-stage{flex-direction:column;justify-content:space-evenly;gap:0;top:calc(var(--hh,80px) + 134px);bottom:76px}.sv-back{top:auto;bottom:18px;left:50%;transform:translateX(-50%)}}
+.sv-ck{pointer-events:auto;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;transform-style:preserve-3d;animation:in .9s cubic-bezier(.2,.7,.25,1) backwards}
+.sv-ck:nth-child(2){animation-delay:.12s}
+.sv-ck img{width:clamp(150px,26vw,340px);max-height:42vh;object-fit:contain}
+@media(max-width:600px){.sv-ck img{width:auto;max-width:78vw;height:clamp(80px,calc((100dvh - var(--hh,80px) - 390px) / 2),190px)}.sv-ck span{margin-top:6px;font-size:19px}}
+@keyframes floatS{0%,100%{transform:translateY(0) rotateX(12deg)}50%{transform:translateY(-6px) rotateX(4deg)}}
+.sv-ck img{transform-origin:0 0}
+.sv-ck .fl{position:relative}
+.sv-ck .fl .rib{position:absolute;right:-2%;bottom:-4%;width:24%!important;max-width:80px;height:auto!important;max-height:none;transform:rotate(8deg);pointer-events:none}
+.sv-ck .sh{width:60%;height:14px;margin-top:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.18),transparent)}
+.sv-ck span{margin-top:8px;font-size:22px;font-weight:700}
+.sv-ck small{display:block;text-align:center;color:var(--mute);font:500 14px Jost,sans-serif}
+@keyframes float{0%,100%{transform:translateY(0) rotateX(14deg) rotateY(-10deg)}50%{transform:translateY(-18px) rotateX(6deg) rotateY(12deg)}}
+@keyframes in{from{opacity:0;transform:translateY(80px) scale(.6) rotate(-20deg)}}
+</style>
+<section id="town" aria-label="The street with three bakeries">
+  <div class="tstage">
+    <svg viewBox="0 0 1200 800" aria-hidden="true">
+      <defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="wobt" type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs>
+      <g filter="url(#wob)">
+        <!-- skyline -->
+        <g class="ink thin far">
+          <path class="boom" data-g="b0" d="M40 330V230h50v-40h40v140"/>
+          <path class="boom" data-g="b1" d="M150 330V170h60v160"/>
+          <path class="boom" data-g="b2" d="M230 330V120l20-20h40l20 20v210M245 140h50M245 170h50M245 200h50M245 230h50M245 260h50"/>
+          <path class="boom" data-g="b3" d="M330 330V200h70v130"/>
+          <path class="boom" data-g="b4" d="M760 330V150h40V95h10V60h4v35h10v55h40v180M780 180h70M780 210h70M780 240h70M780 270h70"/>
+          <path class="boom" data-g="b5" d="M880 330V210h70v120"/>
+          <path class="boom" data-g="b6" d="M970 330V130h30v-30h40v30h30v200M985 160h70M985 190h70M985 220h70"/>
+          <path class="boom" data-g="b7" d="M1090 330V240h70v90"/>
+          <path class="boom" data-g="c1" d="M120 70q20-18 44-6 14-20 40-6 26-4 28 14-6 14-30 10-26 6-48 0-34 6-34-12z"/>
+          <path class="boom" data-g="c2" d="M880 50q16-14 36-4 12-16 34-4 22-2 22 12-6 12-26 8-20 4-40 0-28 4-26-12z"/>
+        </g>
+        <g class="bird ink thin far boom" data-g="birds"><path d="M520 90q8-8 16 0 8-8 16 0M570 70q6-6 12 0 6-6 12 0"/><rect x="514" y="60" width="86" height="36" fill="transparent" stroke="none"/></g>
+        <!-- L train track -->
+        <g class="ink thin mid"><path d="M0 300H1200M0 314H1200"/><path d="M60 314v40M220 314v40M380 314v40M540 314v40M700 314v40M860 314v40M1020 314v40M1180 314v40"/></g>
+        <g class="train boom" data-g="train"><g class="ink fillw mid"><rect x="0" y="262" width="120" height="36" rx="8"/><rect x="126" y="262" width="120" height="36" rx="8"/><rect x="252" y="262" width="120" height="36" rx="8"/></g><g class="ink thin mid"><path d="M14 272h18v12H14zM44 272h18v12H44zM74 272h18v12H74zM140 272h18v12h-18zM170 272h18v12h-18zM200 272h18v12h-18zM266 272h18v12h-18zM296 272h18v12h-18zM326 272h18v12h-18z"/></g></g>
+        <!-- sidewalk and street -->
+        <path class="ink fillg boom" data-g="street" d="M-20 470 L 240 430 L 450 440 L 750 440 L 960 430 L 1220 470 L 1220 800 L -20 800Z" style="stroke:none"/>
+        <path class="ink boom" data-g="street" d="M-20 470 L 240 430 L 450 440 L 750 440 L 960 430 L 1220 470"/>
+      </g>
+    </svg>
+    <div class="shops">
+      <button class="shop" id="s-sarima" data-b="bakery-3"><span class="sign hand">sarima cafe</span><img src="img/shop-sarima.webp" alt="Sarima Cafe storefront"></button>
+      <button class="shop" id="s-beatrix" data-b="bakery-1"><span class="sign hand">beatrix</span><img src="img/shop-beatrix.webp" alt="Beatrix storefront"></button>
+      <button class="shop" id="s-levain" data-b="bakery-2"><span class="sign hand">levain bakery</span><img src="img/shop-levain.webp" alt="Levain Bakery storefront"></button>
+    </div>
+    <svg class="front" viewBox="0 0 1200 800" aria-hidden="true"><g filter="url(#wob)">
+        <path class="ink boom" data-g="street" d="M-20 520 Q 600 470 1220 520"/>
+        <path class="fillw boom" data-g="street" d="M-20 520 Q 600 470 1220 520 L 1220 800 L -20 800Z"/>
+        <clipPath id="tophalf"><rect x="0" y="0" width="1200" height="650"/></clipPath>
+        <g clip-path="url(#tophalf)" class="boom" data-g="street">
+        <!-- roundabout plaza -->
+        <ellipse class="ink fillg" cx="600" cy="650" rx="380" ry="105"/>
+        <ellipse class="ink fillw" cx="600" cy="650" rx="190" ry="52"/>
+        <path class="ink thin" d="M600 545v-0M330 600q-60 30-50 70M870 600q60 30 50 70" stroke-dasharray="14 12"/>
+        <ellipse class="ink thin" cx="600" cy="650" rx="285" ry="78" stroke-dasharray="16 14"/>
+        </g>
+        <!-- lamp posts -->
+        <g class="ink" transform="translate(0 110)"><g class="boom" data-g="l1"><rect x="155" y="500" width="40" height="145" fill="transparent" stroke="none"/><path d="M170 640V520M162 520h16M170 520q0-14 12-14"/><circle cx="184" cy="510" r="6"/></g><g class="boom" data-g="l2"><rect x="1005" y="500" width="40" height="145" fill="transparent" stroke="none"/><path d="M1030 640V520M1022 520h16M1030 520q0-14-12-14"/><circle cx="1016" cy="510" r="6"/></g></g>
+        <!-- trees -->
+        <g class="ink" transform="translate(0 150)"><g class="boom" data-g="t1"><rect x="35" y="470" width="80" height="95" fill="transparent" stroke="none"/><path d="M70 560v-50"/><path class="fillw" d="M40 512q-10-30 18-34 6-22 30-12 26-4 22 22 14 22-12 30-34 10-58-6z"/></g><g class="boom" data-g="t2"><rect x="1095" y="470" width="80" height="95" fill="transparent" stroke="none"/><path d="M1130 560v-50"/><path class="fillw" d="M1100 512q-10-30 18-34 6-22 30-12 26-4 22 22 14 22-12 30-34 10-58-6z"/></g></g>
+      </g></svg>
+  </div>
+</section>
+<section id="shopview" aria-label="Bakery">
+  <button class="sv-back" id="svback">← street</button>
+  <div class="sv-head"><h2 class="hand" id="svname"></h2><p id="svmeta"></p><div class="sv-stars" id="svstars"></div></div>
+  <div class="sv-stage" id="svstage"></div>
+</section>
+
+<style>
+#focus{position:fixed;inset:0;z-index:20;pointer-events:none}
+#focus .card{pointer-events:auto;cursor:zoom-out}
+#veil{position:fixed;inset:0;z-index:15;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .5s}
+body.focused #veil{opacity:1;pointer-events:auto}
+#panel{position:fixed;z-index:25;top:0;right:0;bottom:0;width:min(420px,36vw);background:var(--bg);border-left:1.5px solid var(--ink);padding:88px 28px 32px;overflow-y:auto;transform:translateX(105%);transition:transform .6s cubic-bezier(.65,0,.25,1)}
+body.focused #panel{transform:none}
+#panel .close{position:absolute;top:84px;right:20px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bg);font-size:20px;cursor:pointer}
+#panel h2{font-size:34px;line-height:1.05;margin:0 48px 4px 0;text-wrap:balance}
+.meta{color:var(--mute);margin:0 0 18px}
+.big{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.big b{font-size:56px;line-height:1;font-weight:700}
+.big span{font-size:18px}
+.chip{display:inline-block;background:var(--tile);border-radius:999px;padding:3px 12px;font-size:14px;margin:0 6px 6px 0;white-space:nowrap}
+.cat{margin:18px 0 0}
+.cat .lab{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.axis{position:relative;height:72px;margin-top:4px!important;margin-top:4px}
+.axis::before{content:"";position:absolute;left:0;right:0;top:17px;border-top:1.5px solid var(--ink)}
+.axis i{position:absolute;width:30px;height:30px}.axis i>img{width:100%;height:100%;object-fit:contain;display:block}.axis i:hover{z-index:2;transform:scale(1.5)}
+.axis i em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:12px Jost,sans-serif;color:var(--mute);font-style:normal;white-space:nowrap;opacity:0;transition:opacity .2s}
+.axis:hover i em{opacity:1}
+.axis .avg{position:absolute;top:0;width:3px;height:34px;z-index:1;margin-left:-1.5px;background:var(--ink)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.ladder{position:relative;height:260px;margin:40px 0 36px 26px;display:grid;grid-template-columns:repeat(3,1fr);border-left:1.5px solid var(--ink)}
+.lticks{position:absolute;inset:0;pointer-events:none}
+.lticks span{position:absolute;left:-24px;transform:translateY(-50%);font-size:12px;color:var(--mute);width:18px;text-align:right}
+.lgrid{position:absolute;left:0;right:0;border-top:1px dashed var(--grid)}
+.lcol{position:relative}
+.lcol+.lcol{border-left:1px solid var(--grid)}
+.lf{position:absolute;width:34px;height:34px;object-fit:contain;transform:translate(-50%,-50%);transition:transform .2s;z-index:1}
+.lf:hover{transform:translate(-50%,-50%) scale(1.6);z-index:3}
+.lavg{position:absolute;left:8%;right:8%;border-top:3px solid var(--ink);border-radius:2px}
+.lavg span{position:absolute;left:-2px;top:-24px;background:var(--bg);padding:0 3px;line-height:1.1;z-index:2;font-size:20px;font-weight:700}
+.lname{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-weight:600;font-size:15px}
+.sc{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.sc th{font-weight:500;color:var(--mute);font-size:13px;text-align:center;padding:0 0 6px}
+.sc td{padding:5px 3px;border-top:1px solid var(--grid)}
+.sc .who{white-space:nowrap;font-weight:500;padding-right:8px}
+.sc .who .fc{width:28px;height:28px;vertical-align:-9px}
+.sc .cell{position:relative;width:22%;text-align:center}
+.sc .cell span{position:absolute;left:3px;top:50%;height:22px;transform:translateY(-50%);max-width:calc(100% - 6px);background:var(--tile);border-radius:4px}
+.sc .cell b{position:relative;font-weight:400;font-variant-numeric:tabular-nums}
+.sc .cell.hi b{font-weight:700}
+.sc .avgc span{background:var(--ink);opacity:.15}.sc .avgc b{font-weight:700}
+.sc tfoot td{border-top:1.5px solid var(--ink)}
+.sc .rm{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.sc tfoot .rm{color:var(--ink)}
+.stars{position:relative;display:inline-flex;vertical-align:middle;line-height:0}
+.stars>span{display:flex;gap:2px;white-space:nowrap}
+.st-fg{position:absolute;left:0;top:0;overflow:hidden}
+.stars svg{flex:none}
+.st-bg path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.st-fg path{fill:var(--ink);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.bakstars{display:grid;gap:18px;margin-top:18px}
+.bk{display:grid;grid-template-columns:minmax(0,9em) auto 1fr;align-items:center;gap:14px;color:var(--mute)}
+.bk .bn{font-size:16px;text-align:right}
+.bk .bv{font-size:18px;font-weight:600}.bk .bv small{font-weight:400;font-size:13px;color:var(--mute)}
+.bk:not(.on) .stars{opacity:.45}
+.bk.on{color:var(--ink)}.bk.on .bn{font-weight:700}
+@media(max-width:520px){.bk{grid-template-columns:1fr auto;}.bk .bn{grid-column:1/-1;text-align:left}}
+.sv-stars{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.sv-stars b{font-size:20px}.sv-stars small{color:var(--mute)}
+.notes h3,#panel h3{font-size:16px;margin:26px 0 8px}
+.bubble{position:relative;border:1.5px solid var(--ink);border-radius:18px;padding:8px 14px;margin:0 0 12px;font-size:20px;line-height:1.2}
+.fc{width:24px;height:24px;object-fit:contain;vertical-align:-7px;margin-right:6px}
+.hero{width:110px;height:110px;object-fit:contain;display:block;margin:0 0 10px;transform:rotate(-6deg)}
+.rrow{display:block;color:inherit;text-decoration:none;border-top:1.5px solid var(--grid);padding:12px 0}.rrow b{display:block;font-size:17px}.rrow .meta{display:block;margin:0 0 6px;font-size:14px}.rrow .bubble{margin:6px 0 0;font-size:18px}.rrow:hover b{text-decoration:underline}
+.bubble small{display:block;font:500 12px Jost,sans-serif;color:var(--mute);margin-top:2px}
+@media(max-width:760px){#panel{top:auto;width:100%;height:52vh;border-left:0;border-top:1.5px solid var(--ink);border-radius:22px 22px 0 0;padding:24px 20px;transform:translateY(105%)}#panel .close{top:16px}}
+</style>
+<div id="veil"></div>
+<div id="focus"></div>
+<aside id="panel" aria-live="polite" aria-label="Cookie stats"></aside>
+
+<style>
+#stats{position:relative;z-index:10;display:none;background:var(--bg);min-height:100vh;padding:clamp(96px,calc(var(--hh,80px) + 24px),200px) max(5vw,16px) 64px}
+body.stats #stats{display:block}
+body.stats #ring,body.stats #panel,body.stats #veil,body.stats #focus{display:none}
+.wrap{max-width:1100px;margin:0 auto}
+.lede h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.lede p{color:var(--mute);margin:0;max-width:640px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:28px 0 8px}
+.kpi{cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;background:var(--tile);border-radius:16px;padding:16px 84px 16px 18px}
+.kpi .rib{position:absolute;right:6px;bottom:6px;width:28px;height:auto;transform:rotate(8deg);pointer-events:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.08))}
+.kpi .ki{position:absolute;right:12px;top:calc(50% - 32px);width:64px;height:64px;object-fit:contain;transform-origin:0 0}
+.kpi b{display:block;font-size:30px;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi a{color:inherit}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px;margin-top:40px}
+.chart h2{font-size:22px;margin:0 0 2px;line-height:1.2}
+.chart .sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{min-height:340px}
+.src{font-size:12px;color:var(--mute);margin-top:6px}
+svg text{font-family:Jost,sans-serif;fill:var(--ink)}
+svg .m{fill:var(--mute)}
+svg .row{cursor:pointer}
+.raters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.rater{color:inherit;text-decoration:none;background:var(--tile);border-radius:16px;padding:14px;text-align:center}
+.face{}
+.rater .av{width:84px;height:84px;margin:0 auto 6px;display:block;object-fit:contain;transform-origin:0 0}
+.rater b{display:block;font-size:24px}
+.rater span{font-size:13px;color:var(--mute)}
+.wall{columns:3 240px;column-gap:16px}
+.say{break-inside:avoid;display:block;padding:6px 4px 22px}
+.say .sb{position:relative;display:inline-block;max-width:calc(100% - var(--ml));margin-left:var(--ml);padding:12px 20px;z-index:0;font-size:21px;line-height:1.2;text-align:center;background:none;transform:rotate(var(--rot))}
+.say .sb>svg{position:absolute;left:0;top:0;overflow:visible;z-index:-1;pointer-events:none}
+.say .sb>svg path{fill:var(--bg);stroke:var(--ink);stroke-width:var(--bw);stroke-linejoin:round}
+.say:hover .sb>svg path{fill:var(--tile)}
+.say .who{display:flex;align-items:center;gap:8px;margin:24px 0 0 calc(var(--ml) + var(--tl) - 10px)}
+.say .wf{width:38px;height:38px;object-fit:contain}
+.say small{font:500 14px Jost,sans-serif;color:var(--mute)}
+
+.wall a{color:inherit;text-decoration:none}
+</style>
+<section id="stats" aria-label="Master stats">
+  <div class="wrap">
+    <div class="lede"><h1 id="headline">Ube Cheesecake won the crawl</h1><p id="ledeP"></p></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="chart"><h2>Leaderboard</h2><p class="sub">Average of taste, texture and aesthetic (0–10). Hover to highlight, click to open.</p><div class="fig tall"><svg id="c-lead"></svg></div></div>
+      <div class="chart"><h2 id="catTitle">By category</h2><p class="sub">Every cookie in grey; the one you hover in black.</p><div class="fig tall"><svg id="c-cat"></svg></div></div>
+      <div class="chart"><h2>Bakeries, overall</h2><p class="sub">Overall bakery rating, averaged over the raters who gave one.</p><div id="c-bak" class="bakstars"></div></div>
+      <div class="chart"><h2>Score vs. price</h2><p class="sub">Nearly every cookie costs about $5, so value comes down to taste.</p><div class="fig"><svg id="c-val"></svg></div></div>
+    </div>
+    <div class="chart" style="margin-top:44px"><h2>The raters</h2><p class="sub">Average score each person gave, most generous first. Click a name to see their card.</p><div class="raters" id="raters"></div></div>
+    <div class="chart" style="margin-top:44px"><h2>Notes wall</h2><p class="sub" id="contro"></p><div class="wall hand" id="wall"></div></div>
+  </div>
+</section>
+
+
+<script>
+(async()=>{
+/* ---------- data layer: data/cookie_data.json is the only source of truth ---------- */
+const RAW=await (await fetch('data/cookie_data.json',{cache:'no-cache'})).json();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+const f1=x=>x==null?'–':x.toFixed(1), f2=x=>x.toFixed(2);
+const CATS=['taste','texture','aesthetic'];
+const raters=RAW.crawl.raters;
+const nameOf=id=>(raters.find(r=>r.id===id)||{name:id}).name;
+const scorers=raters.map((r,i)=>({...r,i})).filter(r=>!r.commentsOnly);
+const bakeries=RAW.bakeries.map(b=>({...b,avgOverall:mean(b.overall),nOverall:b.overall.filter(x=>x!=null).length}));
+const cookies=bakeries.flatMap(b=>b.cookies.map(c=>{
+  const avg={};CATS.forEach(k=>avg[k]=mean(c.ratings[k]));
+  const score=mean(CATS.map(k=>avg[k]));
+  let spread=0,spreadCat='taste';CATS.forEach(k=>{const v=c.ratings[k].filter(x=>x!=null);const s=Math.max(...v)-Math.min(...v);if(s>spread){spread=s;spreadCat=k}});
+  return {...c,bakery:b,avg,score,perDollar:score/c.price,spread,spreadCat,
+    notesList:Object.entries(c.notes||{}).map(([id,t])=>({who:nameOf(id),t}))};
+}));
+const ranked=[...cookies].sort((a,b)=>b.score-a.score);
+ranked.forEach((c,i)=>c.rank=i+1);
+const raterAvg=scorers.map(r=>({...r,avg:mean(cookies.flatMap(c=>CATS.map(k=>c.ratings[k][r.i]))),n:cookies.flatMap(c=>CATS.map(k=>c.ratings[k][r.i])).filter(x=>x!=null).length})).sort((a,b)=>b.avg-a.avg);
+const byId=id=>cookies.find(c=>c.id===id);
+
+/* ---------- art: each card is one rater's real scorecard (back) on a random cookie front ---------- */
+const FRONTS=['img/front-1.webp','img/front-2.webp','img/front-3.webp'];
+const BACK=name=>`img/back-${name}.webp`; // backs are ~270px, fronts ~1000px: same box, object-fit:contain
+const FACE=n=>`img/face-${n}.webp`;
+const fimg=(n,c='fc')=>`<img class="${c}" src="${FACE(esc(n))}" alt="${esc(n)}">`;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* ---------- tornado ring (CSS 3D, garcy-style loop) ---------- */
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const ring=document.getElementById('ring'),spin=document.getElementById('spin'),focusLayer=document.getElementById('focus'),panel=document.getElementById('panel');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
+const REAL=id=>`img/real-${id}.webp`;
+const sheetItems=raters.map((r,i)=>{
+  const el=document.createElement('button');el.className='card';el.dataset.id=r.name;
+  el.setAttribute('aria-label',`${r.name}'s scorecard`);
+  el.innerHTML=`<div class="flip"><img class="face front" alt=""><img class="face back" alt="${esc(r.name)}'s handwritten scorecard"></div><span class="tag">${fimg(r.name)}${esc(r.name)}</span>`;
+  const [fr,bk]=el.querySelectorAll('img');
+  fr.src=pick(FRONTS);bk.src=BACK(r.name);
+  const setRatio=()=>{if(fr.naturalWidth)el.style.setProperty('--ratio',fr.naturalWidth/fr.naturalHeight)};
+  fr.complete?setRatio():fr.addEventListener('load',setRatio);
+  spin.append(el);
+  return {r,c:{id:r.name},el,flip:el.firstElementChild,i,scatter:Math.random()-.5,twist:(Math.random()-.5)*110};
+});
+const cookieItems=cookies.map((c,i)=>{
+  const el=document.createElement('button');el.className='card real';el.dataset.id=c.id;el.style.display='none';
+  el.setAttribute('aria-label',`${c.name}, ${c.bakery.name}`);
+  el.innerHTML=`<div class="flip"><img class="face front" alt=""><img class="face back" alt=""></div><span class="tag">${esc(c.name.replace(/ Chocolate Chip$/,""))}</span>`;
+  const [fr,bk]=el.querySelectorAll('img');fr.src=bk.src=REAL(c.id);
+  const setRatio=()=>{if(fr.naturalWidth){const q=fr.naturalWidth/fr.naturalHeight;el.style.setProperty('--ratio',q);el.style.setProperty('--wf',Math.min(1.15,Math.sqrt(q)))}};
+  fr.complete?setRatio():fr.addEventListener('load',setRatio);
+  spin.append(el);
+  return {kind:'cookie',cookie:c,c:{id:c.id},el,flip:el.firstElementChild,i,scatter:Math.random()-.5,twist:(Math.random()-.5)*110};
+});
+let items=sheetItems,mode='sheets';
+let curShop=null;
+const home=()=>mode==='cookies'?(curShop||'cookies'):'';
+function setMode(m){
+  if(m===mode)return;closeCookie(true);mode=m;
+  document.body.classList.toggle('town',m==='cookies');
+  items=sheetItems;
+  [...sheetItems,...cookieItems].forEach(it=>it.el.style.display=items.includes(it)?'':'none');
+  flight=0;layout();
+}
+let angle=0,yaw=0,tYaw=0,tilt=-6,tTilt=-6,vel=0,flight=0,last=performance.now(),frame=null,drag=false,px=0,py=0,moved=0,focused=null,active=true;
+function layout(){
+  const W=innerWidth,H=innerHeight,narrow=W<600;
+  const cw=narrow?clamp(W*.3,100,150):clamp(W*.16,140,220);
+  const R=narrow?W*.36:Math.min(W*.32,540);
+  spin.style.setProperty('--cw',cw+'px');
+  spin.style.transform=`rotateX(${tilt}deg)`;
+  const n=items.length,amt=.45+.15*Math.sin(flight/4000);
+  items.forEach(it=>{
+    if(it===focused)return;
+    const a=it.i*(360/n)+angle+yaw,rad=a*Math.PI/180,depth=Math.cos(rad);
+    const t=flight-it.i*70,rise=reduced.matches?1:clamp(t/650,0,1),u=clamp((t-380)/1000,0,1),as=reduced.matches?1:1+2.2*(u-1)**3+1.2*(u-1)**2;
+    const lift=1-(1-rise)**3;
+    const step=Math.floor(flight/70),hz=k=>{const v=Math.sin((step+it.i*31)*k*12.9898)*43758.5453;return v-Math.floor(v)-.5};
+    const shk=0;
+    const x=mix(it.scatter*W*.8,Math.sin(rad)*R,as)+hz(1.7)*shk;
+    const y=mix(H*.7+it.i*20,mix((it.i-2.5)*30,(it.i-(n-1)/2)*cw*.32*amt,as),lift)+hz(2.3)*shk;
+    const z=mix(-200,depth*R,as);
+    const op=clamp(rise*3,0,1);it.el.style.opacity=op>=1?'':op;
+    it.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${z}px) rotateY(${a*as}deg) rotateZ(${it.twist*(1-as)+hz(3.1)*shk*.3}deg)`;
+    it.el.classList.toggle('bs',Math.cos(a*as*Math.PI/180)<0);it.el.style.setProperty('--lit',(.6+(depth+1)*.2).toFixed(3));
+    it.el.style.zIndex=Math.round((depth+1)*100);
+  });
+}
+function tick(now){
+  frame=null;if(!active||document.hidden)return;
+  const dt=Math.min(now-last,50);last=now;flight+=dt;
+  if(!drag&&!focused&&!reduced.matches){angle+=dt*.006;tYaw+=vel*dt/16.67;vel*=.94**(dt/16.67)}
+  const e=1-Math.exp(-dt/100);yaw=mix(yaw,tYaw,e);tilt=mix(tilt,tTilt,e);
+  layout();
+  const settling=Math.abs(tYaw-yaw)>.02||Math.abs(tTilt-tilt)>.02||flight<3500;
+  if(!reduced.matches||drag||settling)frame=requestAnimationFrame(tick);
+}
+let ready=false;
+function wake(){if(frame==null&&active&&ready){last=performance.now();frame=requestAnimationFrame(tick)}}
+ring.addEventListener('pointerdown',e=>{if(e.button!==0||focused)return;drag=true;moved=0;px=e.clientX;py=e.clientY;vel=0;ring.setPointerCapture(e.pointerId);ring.classList.add('dragging','explored');wake()});
+ring.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-px,dy=e.clientY-py;moved+=Math.abs(dx)+Math.abs(dy);tYaw+=dx*.24;vel=clamp(dx*.18,-4,4);tTilt=clamp(tTilt-dy*.06,-18,14);px=e.clientX;py=e.clientY});
+const release=()=>{drag=false;ring.classList.remove('dragging')};
+ring.addEventListener('pointerup',e=>{const was=drag&&moved<6;release();if(was){const card=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.classList&&n.classList.contains('card'));if(card)location.hash=card.dataset.id}});
+ring.addEventListener('pointercancel',release);
+ring.addEventListener('wheel',e=>{if(focused)return;e.preventDefault();tYaw+=(e.deltaX+e.deltaY)*.08;ring.classList.add('explored');wake()},{passive:false});
+ring.addEventListener('keydown',e=>{
+  if(focused)return;
+  if(e.key==='ArrowLeft')tYaw-=60;else if(e.key==='ArrowRight')tYaw+=60;else if(e.key==='Home'){tYaw=0;tTilt=-6}else return;
+  e.preventDefault();ring.classList.add('explored');wake();
+});
+[...sheetItems,...cookieItems].forEach(it=>it.el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();location.hash=it.c.id}}));
+
+/* ---------- focus: pull card out, flip to back, show stats ---------- */
+function openCard(id){
+  const it=items.find(x=>x.c.id===id);if(!it)return;
+  if(solo){solo.remove();solo=null}
+  if(focused&&focused!==it)closeCookie(true);
+  if(focused===it)return;
+  focused=it;document.body.classList.add('focused');
+  const r=it.el.getBoundingClientRect();
+  focusLayer.append(it.el);
+  const narrow=innerWidth<760;
+  const sb=stageBox(),h=narrow?sb.h:innerHeight*.72;
+  const ratio=parseFloat(getComputedStyle(it.el).getPropertyValue('--ratio'))||1.2;
+  const w=Math.min(h*ratio,narrow?innerWidth*.86:innerWidth*.58);
+  const cx=narrow?innerWidth/2:(innerWidth-Math.min(420,innerWidth*.36))/2,cy=narrow?sb.cy:innerHeight/2;
+  Object.assign(it.el.style,{width:w+'px',zIndex:1,opacity:1,left:'0',top:'0'});it.el.style.setProperty('--lit',1);
+  const from=`translate(${r.left+r.width/2}px,${r.top+r.height/2}px) translate(-50%,-50%) scale(${r.width/w})`;
+  const to=`translate(${cx}px,${cy}px) translate(-50%,-50%)`;
+  it.el.style.transform=to;
+  if(!reduced.matches)it.el.animate([{transform:from},{transform:to}],{duration:800,easing:'cubic-bezier(.65,0,.25,1)'});
+  it.el.classList.remove('bs');
+  if(it.kind==='cookie'){it.el.querySelector('.tag').style.display='none';renderPanel(it.cookie);panel.querySelector('.close').focus({preventScroll:true});return}
+  requestAnimationFrame(()=>it.flip.style.transform='rotateY(180deg)');
+clearTimeout(it.swap);it.swap=setTimeout(()=>{if(focused===it)it.el.classList.add('bs')},reduced.matches?0:420);
+  it.el.querySelector('.tag').style.display='none';
+  renderRater(it.r);panel.querySelector('.close').focus({preventScroll:true});
+}
+function stageBox(){
+  const top=document.querySelector('header').getBoundingClientRect().bottom+12,bottom=innerHeight*.48-12;
+  return {top,bottom,h:Math.max(120,bottom-top),cy:(top+bottom)/2};
+}
+let solo=null;
+function showSolo(c){
+  solo?.remove();
+  const narrow=innerWidth<760,sb=stageBox(),h=narrow?sb.h-30:innerHeight*.62;
+  const cx=narrow?innerWidth/2:(innerWidth-Math.min(420,innerWidth*.36))/2,cy=narrow?sb.cy-10:innerHeight/2;
+  const el=document.createElement('div');el.className='card solo';
+  el.innerHTML=`<div class="flip"><img class="face front" alt="" src="${REAL(c.id)}"></div><span class="tag hand" style="font-size:20px">${esc(c.name.replace(/ Chocolate Chip$/,""))}</span>`;
+  const im=new Image();im.src=REAL(c.id);const ratio=im.naturalWidth?im.naturalWidth/im.naturalHeight:1;el.style.setProperty('--ratio',ratio);const w=Math.min(h*ratio,narrow?innerWidth*.8:innerWidth*.5);
+  Object.assign(el.style,{width:w+'px',left:0,top:0,transform:`translate(${cx}px,${cy}px) translate(-50%,-50%)`});
+  focusLayer.append(el);solo=el;
+  if(!reduced.matches)el.animate([{transform:`translate(${cx}px,${innerHeight+h}px) translate(-50%,-50%) rotateY(-540deg) rotateZ(-25deg)`,opacity:0},{transform:`translate(${cx}px,${cy}px) translate(-50%,-50%)`,opacity:1}],{duration:1000,easing:'cubic-bezier(.2,.7,.25,1)'});
+}
+function closeCookie(silent){
+  if(solo){solo.remove();solo=null}
+  document.body.classList.remove('focused');
+  const it=focused;if(!it||!it.el)return;focused=null;
+  it.flip.style.transform='';it.el.style.width='';it.el.querySelector('.tag').style.display='';
+  spin.append(it.el);layout();wake();
+  if(!silent)ring.focus({preventScroll:true});
+}
+document.getElementById('veil').addEventListener('click',()=>location.hash=home());
+focusLayer.addEventListener('click',e=>{if(e.target.closest('.card'))location.hash=home()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&focused)location.hash=home()});
+
+function renderRater(r){
+  const rows=ranked.map(c=>{const v=CATS.map(k=>c.ratings[k][r.i]);const has=v.some(x=>x!=null);const note=c.notes[r.id];
+    return `<a href="#${c.id}" class="rrow"><b>${esc(c.name)}</b><span class="meta">${esc(c.bakery.name)}</span>
+    ${has?`<span class="chip">taste ${v[0]??'–'}</span><span class="chip">texture ${v[1]??'–'}</span><span class="chip">look ${v[2]??'–'}</span>`:''}
+    ${note?`<p class="bubble hand">${esc(note)}</p>`:''}</a>`}).join('');
+  const ra=raterAvg.find(x=>x.id===r.id);
+  panel.innerHTML=`<button class="close" aria-label="Close">✕</button>
+  <img class="hero" src="${FACE(esc(r.name))}" alt=""><h2 class="hand">${esc(r.name)}'s card</h2>
+  <p class="meta">${r.commentsOnly?'Comments only, no scores':`Average score given ${f2(ra.avg)} · ${raterAvg.indexOf(ra)+1} of ${raterAvg.length} most generous`}</p>
+  ${rows}`;
+  panel.querySelector('.close').onclick=()=>location.hash=home();panel.scrollTop=0;
+}
+function ladder(c){
+  const all=CATS.flatMap(k=>c.ratings[k]).filter(v=>v!=null);
+  const lo=Math.max(0,Math.min(...all)-1),hi=10,Y=v=>(1-(v-lo)/(hi-lo))*100;
+  const ticks=[];for(let t=Math.ceil(lo);t<=hi;t++)ticks.push(t);
+  const cols=CATS.map((k,j)=>{
+    const groups={};scorers.forEach(r=>{const v=c.ratings[k][r.i];if(v!=null)(groups[v]=groups[v]||[]).push(r)});
+    const faces=Object.entries(groups).flatMap(([v,rs])=>rs.map((r,n)=>`<img class="lf" src="${FACE(esc(r.name))}" alt="${esc(r.name)} ${v}" title="${esc(r.name)}: ${v}" style="top:${Y(+v)}%;left:calc(50% + ${(n-(rs.length-1)/2)*30}px)">`)).join('');
+    return `<div class="lcol"><div class="lavg" style="top:${Y(c.avg[k])}%"><span class="hand">${f1(c.avg[k])}</span></div>${faces}<div class="lname">${k==='aesthetic'?'look':k}</div></div>`;
+  }).join('');
+  return `<div class="ladder"><div class="lticks">${ticks.map(t=>`<span style="top:${Y(t)}%">${t}</span>`).join('')}</div>${ticks.map(t=>`<i class="lgrid" style="top:${Y(t)}%"></i>`).join('')}${cols}</div>`;
+}
+function renderPanel(c){
+  const dots=k=>{const seen={};return scorers.map(r=>{const v=c.ratings[k][r.i];if(v==null)return '';const n=seen[v]=(seen[v]||0)+1;return `<i style="left:min(${v*10}%,calc(100% - 15px));top:${3+(n-1)*18}px;margin-left:${(n-1)*8-15}px">${fimg(r.name,'')}<em>${esc(r.name)} ${v}</em></i>`}).join('')+`<span class="avg" style="left:${c.avg[k]*10}%" title="average ${f1(c.avg[k])}"></span>`};
+  panel.innerHTML=`<button class="close" aria-label="Close">✕</button>
+  <h2 class="hand">${esc(c.name)}</h2>
+  <p class="meta">${esc(c.bakery.name)} · ${esc(c.bakery.neighborhood)} · $${c.price.toFixed(2)}</p>
+  <div class="big"><b>${f2(c.score)}</b><span>#${c.rank} of ${cookies.length}</span></div>
+  <span class="chip">${f2(c.perDollar)} points per $</span><span class="chip">bakery overall ${f1(c.bakery.avgOverall)}</span><span class="chip">spread ${c.spread} on ${c.spreadCat}</span>
+  ${ladder(c)}
+  <table class="sc"><thead><tr><th></th>${CATS.map(k=>`<th>${k==='aesthetic'?'look':k}</th>`).join('')}<th>avg</th></tr></thead><tbody>
+  ${scorers.map(r=>({r,v:CATS.map(k=>c.ratings[k][r.i])})).filter(x=>x.v.some(v=>v!=null)).map(x=>({...x,m:mean(x.v)})).sort((a,b)=>b.m-a.m).map(({r,v,m})=>`<tr><td class="who">${fimg(r.name)}${esc(r.name)}</td>${v.map((n,j)=>`<td class="cell${n!=null&&n>=c.avg[CATS[j]]?' hi':''}"><span style="width:${(n??0)*10}%"></span><b>${n??'–'}</b></td>`).join('')}<td class="rm">${f1(m)}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td class="who">average</td>${CATS.map(k=>`<td class="cell avgc"><span style="width:${c.avg[k]*10}%"></span><b>${f1(c.avg[k])}</b></td>`).join('')}<td class="rm"><b>${f2(c.score)}</b></td></tr></tfoot></table>
+  <p class="meta" style="font-size:13px;margin-top:6px">Bars are out of 10; bold means at or above the cookie's average. Sorted by each person's average.</p>
+  <h3>What people said</h3>
+  <div class="hand">${c.notesList.length?c.notesList.map(n=>`<p class="bubble">${esc(n.t)}<small>${fimg(n.who)}${esc(n.who)}</small></p>`).join(''):'<p class="meta">No notes.</p>'}</div>`;
+  panel.querySelector('.close').onclick=()=>location.hash=home();panel.scrollTop=0;
+}
+
+/* ---------- master stats ---------- */
+const NS='http://www.w3.org/2000/svg';
+let hl=ranked[0].id;
+document.getElementById('kpis').addEventListener('click',e=>{
+  const k=e.target.closest('.kpi');if(!k||e.target.closest('a'))return;
+  if(!k._bitten){k._bitten=true;
+    const W=k.offsetWidth,H=k.offsetHeight,R0=Math.min(W,H)*.62,cx=W,cy=0,bites=[],hole=(x,y,r)=>bites.push(`radial-gradient(circle at ${x}px ${y}px, transparent ${r}px, #000 ${r+.8}px)`);
+    hole(cx,cy,R0*.78);
+    for(let i=0;i<7;i++){const a=Math.PI/2+i*(Math.PI/2)/6+(i%2?.04:-.03),rr=R0*(.17+(i%3)*.03);hole(cx+Math.cos(a)*R0*.8,cy+Math.sin(a)*R0*.8,rr)}
+    k.style.webkitMaskImage=k.style.maskImage=bites.join(',');k.style.webkitMaskComposite='source-in';k.style.maskComposite='intersect';
+    k.animate([{transform:'scale(.96) rotate(-1deg)'},{transform:'none'}],{duration:180,easing:'steps(3)'});
+  }
+});
+function drawBubbles(){
+  document.querySelectorAll('#wall .say').forEach((a,i)=>{
+    const sb=a.querySelector('.sb'),w=sb.offsetWidth,h=sb.offsetHeight;if(!w)return;
+    const cs=getComputedStyle(a),v=k=>parseFloat(cs.getPropertyValue(k));
+    const lim=Math.min(w,h)/2,r1=Math.min(v('--r1'),lim),r2=Math.min(v('--r2'),lim),r3=Math.min(v('--r3'),lim),r4=Math.min(v('--r4'),lim);
+    const tx=Math.max(r4+2,Math.min(v('--tl'),w-r3-24)),tw=16,tl=14,tip=tx+(v('--tr')/40)*10+2;
+    const j=k=>{const z=Math.sin((i+1)*k*12.9898)*43758.5453;return (z-Math.floor(z)-.5)*3};
+    const d=`M${r1},${j(1)} Q${w/2},${j(2)*1.5} ${w-r2},${j(3)} Q${w},0 ${w+j(4)},${r2} Q${w+j(5)*1.5},${h/2} ${w},${h-r3} Q${w},${h} ${w-r3},${h+j(6)} L${tx+tw},${h} L${tip},${h+tl} L${tx},${h} L${r4},${h+j(7)} Q0,${h} ${j(8)},${h-r4} Q${j(9)*1.5},${h/2} 0,${r1} Q0,0 ${r1},${j(1)}Z`;
+    let svg=sb.querySelector('svg');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML='<path/>';sb.prepend(svg)}
+    svg.setAttribute('width',w);svg.setAttribute('height',h);svg.firstChild.setAttribute('d',d);
+  });
+}
+{const wr=new ResizeObserver(()=>drawBubbles());wr.observe(document.getElementById('wall'));}
+function renderStatic(){
+  const top=ranked[0],topB=[...bakeries].sort((a,b)=>b.avgOverall-a.avgOverall)[0],val=[...cookies].sort((a,b)=>b.perDollar-a.perDollar)[0],contro=[...cookies].sort((a,b)=>b.spread-a.spread)[0];
+  document.getElementById('headline').textContent=`${top.name} won the crawl`;
+  document.getElementById('ledeP').textContent=`${raters.length} people, ${bakeries.length} bakeries, ${cookies.length} cookies, ${RAW.crawl.date}. ${top.name} from ${top.bakery.name} averaged ${f2(top.score)} out of 10; ${topB.name} was the best bakery overall.`;
+  document.getElementById('kpis').innerHTML=[
+    [f2(top.score),`top cookie · ${esc(top.name)}`,REAL(top.id)],
+    [f1(topB.avgOverall),`best bakery · ${esc(topB.name)}`,`img/shop-${({'bakery-1':'beatrix','bakery-2':'levain','bakery-3':'sarima'})[topB.id]}.webp`],
+    [f2(val.perDollar),`most points per dollar · ${esc(val.name)}`,REAL(val.id)],
+    [`${contro.spread} pts`,`biggest disagreement · ${esc(contro.name)}`,REAL(contro.id)]
+  ].map(([b,s,im],i)=>`<div class="kpi"><img class="ki" src="${im}" alt="">${i<2?'<img class="rib" src="img/ribbon.webp" alt="#1">':''}<b>${b}</b><span>${s}</span></div>`).join('');
+  document.querySelectorAll('#kpis .kpi').forEach(el=>distort(el,el.querySelector('.ki'),0,.035));
+  document.getElementById('raters').innerHTML=raterAvg.map(r=>`<a href="#${esc(r.name)}" class="rater"><img class="av" src="${FACE(esc(r.name))}" alt=""><b>${f2(r.avg)}</b><span>${esc(r.name)} · ${r.n} ratings</span></a>`).join('')+raters.filter(r=>r.commentsOnly).map(r=>`<a href="#${esc(r.name)}" class="rater"><img class="av" src="${FACE(esc(r.name))}" alt=""><b>–</b><span>${esc(r.name)} · comments only</span></a>`).join('');
+  document.querySelectorAll('#raters .rater').forEach(el=>distort(el,el.querySelector('.av'),0,.035));
+  const cv=contro.ratings[contro.spreadCat].map((v,i)=>({v,n:raters[i].name})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
+  document.getElementById('contro').textContent=`Most divisive: ${contro.name} on ${contro.spreadCat}, from ${cv[0].n}'s ${cv[0].v} to ${cv.at(-1).n}'s ${cv.at(-1).v}.`;
+  document.getElementById('wall').innerHTML=cookies.flatMap(c=>c.notesList.map(n=>({c,n}))).map(({c,n},i)=>{const r=k=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+    const st=`--rot:${((r(1)-.5)*4).toFixed(2)}deg;--r1:${14+r(2)*22|0}px;--r2:${18+r(3)*26|0}px;--r3:${12+r(4)*24|0}px;--r4:${16+r(5)*22|0}px;--tl:${16+r(6)*40|0}px;--tr:${(r(7)-.5)*40|0}deg;--ml:${r(8)*14|0}%;--bw:${2.5+r(9)*1.5}px`;
+    return `<a href="#${c.id}" class="say" style="${st}"><span class="sb">${esc(n.t)}</span><span class="who">${fimg(n.who,'wf')}<small>${esc(n.who)} on ${esc(c.name)}</small></span></a>`}).join('');
+  drawBubbles();
+  const partial=bakeries.filter(b=>b.nOverall<scorers.length);
+}
+function svgSize(id){const s=document.getElementById(id);return [s,s.clientWidth,s.clientHeight]}
+function drawLead(){
+  const [s,W,H]=svgSize('c-lead');if(!W)return;
+  const small=W<520,IC=small?30:40,L=(small?110:210)+IC,R=40,T=10,rowH=(H-T-30)/ranked.length,x=v=>L+(W-L-R)*v/10;
+  let g='';[0,5,10].forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-24}" stroke="var(--grid)"/><text x="${x(v)}" y="${H-6}" text-anchor="middle" class="m" font-size="12">${v}</text>`);
+  ranked.forEach((c,i)=>{const y=T+rowH*(i+.5),on=c.id===hl,col=on?'var(--ink)':'#b8b8b8';
+    const nm=small?c.name.replace(/ Chocolate Chip$/,'').replace(/^(.{14}).+/,'$1…'):c.name;
+    g+=`<g class="row" data-id="${c.id}"><rect x="0" y="${y-rowH/2}" width="${W}" height="${rowH}" fill="transparent"/>
+    <image href="${REAL(c.id)}" x="${L-IC-6}" y="${y-IC/2}" width="${IC}" height="${IC}" preserveAspectRatio="xMidYMid meet" opacity="${on?1:.75}"/>
+    <text x="${L-IC-14}" y="${y+5}" text-anchor="end" font-size="${small?13:15}" font-weight="${on?700:400}" ${on?'':'class="m"'}>${esc(nm)}</text>
+    ${CATS.map(k=>`<circle cx="${x(c.avg[k])}" cy="${y}" r="3" fill="${col}" opacity=".5"/>`).join('')}
+    <line x1="${x(0)}" x2="${x(c.score)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${on?2.5:1.5}"/>
+    <circle cx="${x(c.score)}" cy="${y}" r="${on?7:5}" fill="${col}"/>
+    <text x="${x(Math.max(c.score,...CATS.map(k=>c.avg[k])))+10}" y="${y+5}" font-size="14" font-weight="${on?700:400}" ${on?'':'class="m"'}>${f2(c.score)}</text></g>`});
+  s.innerHTML=g;bindRows(s);
+}
+function drawCat(){
+  const [s,W,H]=svgSize('c-cat');if(!W)return;
+  const sm=W<520,L=34,R=sm?16:130,T=14,B=30,x=i=>L+(W-L-R)*i/(CATS.length-1),y=v=>T+(H-T-B)*(1-v/10);
+  let g='';[0,5,10].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="m" font-size="12">${v}</text>`);
+  CATS.forEach((k,i)=>g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="13" class="m">${k}</text>`);
+  const order=[...cookies].sort((a,b)=>(a.id===hl)-(b.id===hl));
+  order.forEach(c=>{const on=c.id===hl;const pts=CATS.map((k,i)=>`${x(i)},${y(c.avg[k])}`).join(' ');
+    g+=`<g class="row" data-id="${c.id}"><polyline points="${pts}" fill="none" stroke="${on?'var(--ink)':'#c4c4c4'}" stroke-width="${on?3:1.5}"/>${CATS.map((k,i)=>`<circle cx="${x(i)}" cy="${y(c.avg[k])}" r="${on?4.5:2.5}" fill="${on?'var(--ink)':'#c4c4c4'}"/>`).join('')}
+    ${on?`<text x="${sm?W-R:W-R+10}" y="${sm?y(c.avg.aesthetic)-12:y(c.avg.aesthetic)+5}" text-anchor="${sm?'end':'start'}" font-size="14" font-weight="700">${esc(c.name.split(' ').slice(0,2).join(' '))}</text>`:''}</g>`});
+  s.innerHTML=g;bindRows(s);
+  document.getElementById('catTitle').textContent=`By category · ${byId(hl).name}`;
+}
+const STAR='M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z';
+function stars(v10,size=26){
+  const p=Math.max(0,Math.min(100,v10*10)),one=i=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${STAR}"/></svg>`,row=[0,1,2,3,4].map(one).join('');
+  return `<span class="stars" role="img" aria-label="${(v10/2).toFixed(2)} out of 5 stars"><span class="st-bg">${row}</span><span class="st-fg" style="width:${p}%">${row}</span></span>`;
+}
+function drawBak(){
+  const el=document.getElementById('c-bak'),hb=byId(hl).bakery.id;
+  el.innerHTML=[...bakeries].sort((a,b)=>b.avgOverall-a.avgOverall).map(b=>`<div class="bk${b.id===hb?' on':''}"><span class="bn">${esc(b.name)}</span>${stars(b.avgOverall,el.clientWidth<420?22:28)}<span class="bv">${f1(b.avgOverall)}<small>/10</small></span></div>`).join('');
+}
+function drawVal(){
+  const [s,W,H]=svgSize('c-val');if(!W)return;
+  const L=40,R=W<520?20:30,T=14,B=34,p0=4.75,p1=6.1,x=p=>L+(W-L-R)*(p-p0)/(p1-p0),y=v=>T+(H-T-B)*(1-(v-4)/6);
+  let g='';[4,6,8,10].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="m" font-size="12">${v}</text>`);
+  [5,5.5,6].forEach(p=>g+=`<text x="${x(p)}" y="${H-10}" text-anchor="middle" class="m" font-size="12">$${p.toFixed(2)}</text>`);
+  const S=W<520?28:34,fan={};
+  cookies.forEach(c=>{const tw=cookies.filter(d=>d.price===c.price&&Math.abs(d.score-c.score)<1.2).sort((a,b)=>b.score-a.score);fan[c.id]=tw.length>1?(tw.indexOf(c)?1:-1):0});
+  const hc=byId(hl);
+  g+=`<g stroke="var(--ink)" stroke-dasharray="3 4" opacity=".45"><line x1="${L}" x2="${x(hc.price)}" y1="${y(hc.score)}" y2="${y(hc.score)}"/><line x1="${x(hc.price)}" x2="${x(hc.price)}" y1="${y(hc.score)}" y2="${H-B+6}"/></g>`;
+  [...cookies].sort((a,b)=>(a.id===hl)-(b.id===hl)).forEach(c=>{const on=c.id===hl,px=x(c.price),py=y(c.score),f=fan[c.id];
+    const d=f||(px>W*.7?-1:1),cx=px+d*S*.95,cy=f?py+S*.35:py-S*.6;
+    const nm=W<520?c.name.split(' ')[0]:c.name.replace(/ Chocolate Chip$/,'');
+    const lab=f?`<text x="${cx-f*S/2}" y="${cy+S/2+14}" text-anchor="${f<0?'end':'start'}"`:`<text x="${cx+d*(S/2+5)}" y="${cy+4}" text-anchor="${d<0?'end':'start'}"`;
+    g+=`<g class="row" data-id="${c.id}"><line x1="${px}" y1="${py}" x2="${cx}" y2="${cy}" stroke="${on?'var(--ink)':'#999'}" stroke-width="1.2"/><image href="${REAL(c.id)}" x="${cx-S/2}" y="${cy-S/2}" width="${S}" height="${S}" opacity="${on?1:.85}"/><circle cx="${px}" cy="${py}" r="3.5" fill="${on?'var(--ink)':'#999'}"/>${lab} font-size="12" font-weight="${on?700:400}" ${on?'':'class="m"'}>${esc(nm)} · ${f2(c.score)}</text></g>`});
+  s.innerHTML=g;bindRows(s);
+}
+function bindRows(s){s.querySelectorAll('.row').forEach(r=>{r.addEventListener('mouseenter',()=>{if(hl!==r.dataset.id){hl=r.dataset.id;drawCharts()}});r.addEventListener('click',()=>location.hash=r.dataset.id)})}
+function drawCharts(){if(!document.body.classList.contains('stats'))return;drawLead();drawCat();drawBak();drawVal()}
+const chartRO=new ResizeObserver(()=>drawCharts());
+['c-lead','c-cat','c-bak','c-val'].forEach(id=>chartRO.observe(document.getElementById(id)));
+
+/* ---------- router: #  ·  #cookie-xx  ·  #stats ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  const isStats=h==='stats';
+  document.body.classList.toggle('stats',isStats);
+  const isSheetRoute=h===''||raters.some(r=>r.name===h);
+  if(h==='cookies'||h.startsWith('bakery-')||(byId(h)&&mode==='cookies'))setMode('cookies');else if(isSheetRoute)setMode('sheets');
+  const tab=isStats?'stats':mode==='cookies'?'cookies':'ring';
+  ['ring','cookies','stats'].forEach(t=>document.getElementById('nav-'+t).setAttribute('aria-current',t===tab?'page':'false'));
+  if(isStats){active=false;closeCookie(true);openShop(null);scrollTo(0,0);requestAnimationFrame(drawCharts);return}
+  if(mode==='cookies'){
+    active=false;
+    const b=bakeries.find(x=>x.id===h)||(byId(h)?byId(h).bakery:null);
+    openShop(b);
+    if(byId(h)){closeCookie(true);document.body.classList.add('focused');showSolo(byId(h));renderPanel(byId(h));panel.querySelector('.close').focus({preventScroll:true})}
+    else closeCookie(true);
+    return;
+  }
+  openShop(null);active=true;wake();
+  if(items.some(x=>x.c.id===h))openCard(h);
+  else if(h==='cookies')closeCookie();
+  else if(byId(h)){closeCookie(true);document.body.classList.add('focused');showSolo(byId(h));renderPanel(byId(h));panel.querySelector('.close').focus({preventScroll:true})}
+  else closeCookie();
+}
+function openShop(b){
+  const was=curShop;curShop=b?b.id:null;
+  document.body.classList.toggle('inshop',!!b);
+  if(!b||was===b.id)return;
+  document.getElementById('svname').textContent=b.name.toLowerCase();
+  document.getElementById('svmeta').textContent=b.neighborhood;
+  document.getElementById('svstars').innerHTML=`${stars(b.avgOverall,26)}<b>${f1(b.avgOverall)}</b><small>/ 10 overall</small>`;
+  document.getElementById('svstage').innerHTML=b.cookies.map(c=>{const k=byId(c.id);return `<button class="sv-ck" data-id="${c.id}"><div class="fl"><img src="${REAL(c.id)}" alt="">${k.rank===1?'<img class="rib" src="img/ribbon.webp" alt="#1 cookie">':''}</div><i class="sh"></i><span class="hand">${esc(k.name.replace(/ Chocolate Chip$/,''))}<small>${f2(k.score)} · #${k.rank} of ${cookies.length} · $${k.price.toFixed(2)}</small></span></button>`}).join('');
+  document.querySelectorAll('.sv-ck').forEach(el=>{el.onclick=()=>location.hash=el.dataset.id;distort(el,el.querySelector('img'),0,.035)});
+}
+document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.dataset.b);
+{const stage=document.querySelector('.tstage');let gifBlob=null;fetch('img/expl.gif').then(r=>r.blob()).then(b=>gifBlob=b).catch(()=>{});
+document.querySelectorAll('.tstage .boom').forEach(el=>el.addEventListener('click',e=>{
+  e.stopPropagation();const g=el.dataset.g,parts=[...document.querySelectorAll(`.tstage .boom[data-g="${g}"]`)];
+  const sr=stage.getBoundingClientRect();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  parts.forEach(p=>{const r=p.getBoundingClientRect();x0=Math.min(x0,r.left);y0=Math.min(y0,r.top);x1=Math.max(x1,r.right);y1=Math.max(y1,r.bottom)});
+  if(g==='street'){x0=Math.max(x0,sr.left);x1=Math.min(x1,sr.right);y1=Math.min(y1,sr.bottom)}
+  const w=x1-x0,h=y1-y0,img=new Image();img.className='expl';img.alt='';const url=gifBlob?URL.createObjectURL(gifBlob):'img/expl.gif';img.src=url;
+  const S=g==='street'?null:Math.max(48,Math.min(w,h)*1.7);
+  Object.assign(img.style,{left:(x0+w/2-sr.left)+'px',top:(y0+h/2-sr.top)+'px',width:(g==='street'?w*.9:S*71/100)+'px',height:(g==='street'?Math.max(60,h*.4):S)+'px'});
+  stage.append(img);parts.forEach(p=>p.classList.add('gone'));
+  setTimeout(()=>{img.remove();if(gifBlob)URL.revokeObjectURL(url)},1360);
+}));}
+function quad([p0,p1,p2,p3],w,h){
+  const dx1=p1.x-p3.x,dy1=p1.y-p3.y,dx2=p2.x-p3.x,dy2=p2.y-p3.y,sx=p0.x-p1.x-p2.x+p3.x,sy=p0.y-p1.y-p2.y+p3.y,den=dx1*dy2-dx2*dy1;
+  const g=den?(sx*dy2-dx2*sy)/den:0,hh=den?(dx1*sy-sx*dy1)/den:0;
+  const a=p1.x-p0.x+g*p1.x,b=p2.x-p0.x+hh*p2.x,d=p1.y-p0.y+g*p1.y,e=p2.y-p0.y+hh*p2.y;
+  return `matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${p0.x},${p0.y},0,1)`;
+}
+function distort(el,img,base,hover){
+  let timer=null,frames=null,i=0;
+  const make=a=>{const w=img.offsetWidth,h=img.offsetHeight,j=()=>(Math.random()*2-1)*a;
+    return [0,1,2].map(()=>quad([{x:w*j(),y:h*j()},{x:w*(1+j()),y:h*j()},{x:w*j(),y:h*(1+j())},{x:w*(1+j()),y:h*(1+j())}],w,h));};
+  const run=a=>{clearInterval(timer);timer=null;if(!a||reduced.matches){img.style.transform='';return}frames=make(a);i=0;img.style.transform=frames[0];timer=setInterval(()=>{if(!img.isConnected){clearInterval(timer);return}i=(i+1)%3;img.style.transform=frames[i]},140)};
+  const on=()=>run(hover),off=()=>run(base);
+  el.addEventListener('pointerenter',on);el.addEventListener('pointerleave',off);el.addEventListener('focus',on);el.addEventListener('blur',off);
+  if(base){img.complete&&img.naturalWidth?off():img.addEventListener('load',off,{once:true})}
+}
+document.querySelectorAll('.shop').forEach(el=>distort(el,el.querySelector('img'),0,.035));
+document.getElementById('svback').onclick=()=>location.hash='cookies';
+document.getElementById('shopview').addEventListener('click',e=>{if(!e.target.closest('.sv-ck,.sv-back'))location.hash='cookies'});
+document.getElementById('svstage').style.pointerEvents='none';
+{const t=document.getElementById('wobt');let sd=1;setInterval(()=>{if(mode==='cookies'&&!document.hidden&&!reduced.matches)t.setAttribute('seed',sd=sd%5+1)},160);}
+addEventListener('hashchange',route);
+addEventListener('resize',()=>{layout();if(focused){const id=focused.c.id;closeCookie(true);openCard(id)}});
+document.addEventListener('visibilitychange',wake);
+reduced.addEventListener?.('change',wake);
+const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setHH();addEventListener('resize',setHH);
+renderStatic();layout();route();
+{const imgs=[...spin.querySelectorAll('img'),...document.querySelectorAll('.shop img')];let done=0;const lp=document.getElementById('lp');
+const one=p=>p.catch(()=>{}).then(()=>{done++;lp.textContent=Math.round(done/(imgs.length+1)*100)});
+Promise.all([...imgs.map(i=>one(i.decode())),one(document.fonts.ready)]).then(()=>{
+  ready=true;flight=0;layout();document.body.classList.add('ready');last=performance.now();wake();
+});}
+})();
+</script>
+</body>
+</html>

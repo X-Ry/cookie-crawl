@@ -1,0 +1,300 @@
+{
+  "crawl": {
+    "date": "2026-11-29",
+    "raters": [
+      {
+        "id": "golfer-1",
+        "name": "carol"
+      },
+      {
+        "id": "golfer-2",
+        "name": "sean"
+      },
+      {
+        "id": "golfer-3",
+        "name": "zarif"
+      },
+      {
+        "id": "golfer-4",
+        "name": "kelly"
+      },
+      {
+        "id": "golfer-5",
+        "name": "ryan"
+      },
+      {
+        "id": "golfer-6",
+        "name": "john",
+        "commentsOnly": true
+      }
+    ]
+  },
+  "bakeries": [
+    {
+      "id": "bakery-1",
+      "name": "Beatrix",
+      "neighborhood": "River North, Chicago",
+      "overall": [
+        6,
+        null,
+        null,
+        4,
+        6,
+        null
+      ],
+      "cookies": [
+        {
+          "id": "cookie-1a",
+          "name": "Apple Oatmeal",
+          "price": 4.95,
+          "ratings": {
+            "taste": [
+              8,
+              6,
+              6,
+              6,
+              8,
+              null
+            ],
+            "texture": [
+              6,
+              6,
+              6,
+              7,
+              6,
+              null
+            ],
+            "aesthetic": [
+              8,
+              5,
+              8,
+              8,
+              5,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "a bit dry? apple chunks carried",
+            "golfer-4": "apple flavor strong. chewy, huge disks...thick no nonsense. would like edges to be crispier",
+            "golfer-6": "apple good. shmooth. huge cookies."
+          }
+        },
+        {
+          "id": "cookie-1b",
+          "name": "Coconut Joy",
+          "price": 5.95,
+          "ratings": {
+            "taste": [
+              7,
+              7,
+              8,
+              4,
+              5,
+              null
+            ],
+            "texture": [
+              6,
+              6,
+              6,
+              2,
+              4,
+              null
+            ],
+            "aesthetic": [
+              8,
+              7,
+              8,
+              8,
+              6,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "I like chocolate",
+            "golfer-3": "I like chocolate",
+            "golfer-4": "coconut super sweet and reallys soft. not my favorite.",
+            "golfer-6": "choco -> choco"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bakery-2",
+      "name": "Levain Bakery",
+      "neighborhood": "River North, Chicago",
+      "overall": [
+        9,
+        null,
+        null,
+        9,
+        10,
+        null
+      ],
+      "cookies": [
+        {
+          "id": "cookie-2a",
+          "name": "Dark Chocolate Chocolate Chip",
+          "price": 5.75,
+          "ratings": {
+            "taste": [
+              10,
+              9,
+              8,
+              8,
+              10,
+              null
+            ],
+            "texture": [
+              10,
+              10,
+              10,
+              10,
+              7,
+              null
+            ],
+            "aesthetic": [
+              9,
+              9,
+              7,
+              8,
+              6,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "soft and chocolatey",
+            "golfer-2": "brownie",
+            "golfer-3": "big chocolate",
+            "golfer-4": "sweeter and drier than b/w cookie. mound of dough.",
+            "golfer-6": "thick and coooooowies"
+          }
+        },
+        {
+          "id": "cookie-2b",
+          "name": "Black and White Chocolate Chip",
+          "price": 5.75,
+          "ratings": {
+            "taste": [
+              8,
+              10,
+              9,
+              10,
+              9,
+              null
+            ],
+            "texture": [
+              10,
+              9,
+              10,
+              10,
+              8,
+              null
+            ],
+            "aesthetic": [
+              6,
+              9,
+              9,
+              7,
+              6,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "savory? burnt?",
+            "golfer-2": "oreo",
+            "golfer-4": "savory and extra dark. crispy exterior. almost black with creamy center."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bakery-3",
+      "name": "Sarima Cafe",
+      "neighborhood": "Wicker Park, Chicago",
+      "overall": [
+        8,
+        null,
+        null,
+        6,
+        8,
+        null
+      ],
+      "cookies": [
+        {
+          "id": "cookie-3a",
+          "name": "Ube Cheesecake",
+          "price": 5.00,
+          "ratings": {
+            "taste": [
+              9,
+              8,
+              10,
+              9,
+              9,
+              null
+            ],
+            "texture": [
+              10,
+              9,
+              10,
+              10,
+              7,
+              null
+            ],
+            "aesthetic": [
+              10,
+              10,
+              9,
+              8,
+              9,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "ube",
+            "golfer-3": "cream cheese good balance",
+            "golfer-4": "salty cream cheese center with soft, moist interior. decadent purple color.",
+            "golfer-6": "too full :("
+          }
+        },
+        {
+          "id": "cookie-3b",
+          "name": "Ginger Molasses",
+          "price": 5.00,
+          "ratings": {
+            "taste": [
+              4,
+              6,
+              2,
+              6,
+              7,
+              null
+            ],
+            "texture": [
+              8,
+              6,
+              2,
+              2,
+              6,
+              null
+            ],
+            "aesthetic": [
+              9,
+              8,
+              4,
+              4,
+              4,
+              null
+            ]
+          },
+          "notes": {
+            "golfer-1": "dry",
+            "golfer-4": "tastes dry. texture crumbly. looks dry. poop brown color.",
+            "golfer-5": "B+ with water",
+            "golfer-6": "too full :("
+          }
+        }
+      ]
+    }
+  ]
+}
