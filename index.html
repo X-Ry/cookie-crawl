@@ -449,7 +449,7 @@ let ready=false;
 function wake(){if(frame==null&&active&&ready){last=performance.now();frame=requestAnimationFrame(tick)}}
 let tapThr=6,sx0=0,sy0=0,dragging2=false;
 ring.addEventListener('pointerdown',e=>{if(e.button!==0||focused)return;drag=true;moved=0;dragging2=false;tapThr=e.pointerType==='mouse'?6:16;px=sx0=e.clientX;py=sy0=e.clientY;vel=0;ring.setPointerCapture(e.pointerId);ring.classList.add('dragging','explored');wake()});
-ring.addEventListener('pointermove',e=>{if(!drag)return;moved=Math.max(moved,Math.hypot(e.clientX-sx0,e.clientY-sy0));if(!dragging2){if(moved<tapThr)return;dragging2=true}const dx=e.clientX-px,dy=e.clientY-py;tYaw+=dx*.24;vel=clamp(dx*.18,-4,4);tTilt=clamp(tTilt-dy*.06,-18,14);px=e.clientX;py=e.clientY});
+ring.addEventListener('pointermove',e=>{if(!drag)return;moved=Math.max(moved,Math.hypot(e.clientX-sx0,e.clientY-sy0));if(!dragging2){if(moved<tapThr)return;dragging2=true}const dx=e.clientX-px,dy=e.clientY-py;tYaw+=dx*.24;vel=clamp(dx*.18,-4,4);if(e.pointerType==='mouse')tTilt=clamp(tTilt-dy*.06,-18,14);px=e.clientX;py=e.clientY});
 const release=()=>{drag=false;ring.classList.remove('dragging')};
 ring.addEventListener('pointerup',e=>{const was=drag&&!dragging2;release();if(was){const card=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.classList&&n.classList.contains('card'));if(card)location.hash=card.dataset.id}});
 ring.addEventListener('pointercancel',release);
