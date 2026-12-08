@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cookie Crawl</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,8 +13,8 @@
    PICTURE six two-faced cookies on a CSS-3D ring
    COLOUR white/#f3f3f3, ink #111, warm cookie art only
    TYPE Jost UI + Gaegu hand-lettering; LAYOUT ring full-bleed, side panel on focus */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--tile:light-dark(#f3f3f3,#1e1e1e);--ink:light-dark(#111,#eee);--mute:light-dark(#8a8a8a,#8f8f8f);--grid:light-dark(#e6e6e6,#2c2c2c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff,#121212);--tile:light-dark(#f3f3f3,#1e1e1e);--ink:light-dark(#111,#eee);--mute:light-dark(#8a8a8a,#8f8f8f);--grid:light-dark(#e6e6e6,#2c2c2c)}
+:root,:root[data-theme=dark]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
 .hand{font-family:Gaegu,"Comic Sans MS",cursive}
