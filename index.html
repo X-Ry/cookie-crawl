@@ -415,7 +415,7 @@ function setMode(m){
   [...sheetItems,...cookieItems].forEach(it=>it.el.style.display=items.includes(it)?'':'none');
   flight=0;layout();
 }
-let angle=0,yaw=0,tYaw=0,tilt=-6,tTilt=-6,vel=0,flight=0,last=performance.now(),frame=null,drag=false,px=0,py=0,moved=0,focused=null,active=true;
+let selfSpin=0,selfVel=0,ringBoost=0,angle=0,yaw=0,tYaw=0,tilt=-6,tTilt=-6,vel=0,flight=0,last=performance.now(),frame=null,drag=false,px=0,py=0,moved=0,focused=null,active=true;
 function layout(){
   const W=innerWidth,H=innerHeight,narrow=W<600;
   const cw=narrow?clamp(W*.3,100,150):clamp(W*.16,140,220);
@@ -434,18 +434,20 @@ function layout(){
     const y=mix(H*.7+it.i*20,mix((it.i-2.5)*30,(it.i-(n-1)/2)*cw*.32*amt,as),lift)+hz(2.3)*shk;
     const z=mix(-200,depth*R,as);
     const op=clamp(rise*3,0,1);it.el.style.opacity=op>=1?'':op;
-    it.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${z}px) rotateY(${a*as}deg) rotateZ(${it.twist*(1-as)+hz(3.1)*shk*.3}deg)`;
-    {const A=a*as*Math.PI/180,P=1400;/* which face points at the camera (at z=P), not just which way the card is turned */it.el.classList.toggle('bs',Math.sin(A)*(0-x)+Math.cos(A)*(P-z)<0);}it.el.style.setProperty('--lit',(.6+(depth+1)*.2).toFixed(3));
+    it.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${z}px) rotateY(${a*as+selfSpin}deg) rotateZ(${it.twist*(1-as)+hz(3.1)*shk*.3}deg)`;
+    {const A=(a*as+selfSpin)*Math.PI/180,P=1400;/* which face points at the camera (at z=P), not just which way the card is turned */it.el.classList.toggle('bs',Math.sin(A)*(0-x)+Math.cos(A)*(P-z)<0);}it.el.style.setProperty('--lit',(.6+(depth+1)*.2).toFixed(3));
     it.el.style.zIndex=Math.round((depth+1)*100);
   });
 }
 function tick(now){
   frame=null;if(!active||document.hidden)return;
   const dt=Math.min(now-last,50);last=now;flight+=dt;
-  if(!drag&&!focused&&!reduced.matches){angle+=dt*.006;tYaw+=vel*dt/16.67;vel*=.94**(dt/16.67)}
+  if(selfVel>.0005){selfSpin=(selfSpin+selfVel*dt)%360;selfVel*=Math.exp(-dt/250)}else if(selfSpin){const back=((selfSpin%360)+360)%360;selfSpin=back>180?back-360:back;selfSpin*=.9;if(Math.abs(selfSpin)<.5)selfSpin=0}
+  ringBoost*=.97**(dt/16.67);
+  if(!drag&&!focused&&!reduced.matches){angle+=dt*(.006+ringBoost);tYaw+=vel*dt/16.67;vel*=.94**(dt/16.67)}
   const e=1-Math.exp(-dt/100);yaw=mix(yaw,tYaw,e);tilt=mix(tilt,tTilt,e);
   layout();
-  const settling=Math.abs(tYaw-yaw)>.02||Math.abs(tTilt-tilt)>.02||flight<3500;
+  const settling=selfVel>.0005||selfSpin!==0||Math.abs(tYaw-yaw)>.02||Math.abs(tTilt-tilt)>.02||flight<3500;
   if(!reduced.matches||drag||settling)frame=requestAnimationFrame(tick);
 }
 let ready=false;
@@ -775,6 +777,11 @@ document.getElementById('shopview').addEventListener('click',e=>{if(!e.target.cl
 document.getElementById('svstage').style.pointerEvents='none';
 {const t=document.getElementById('wobt');let sd=1;setInterval(()=>{if(mode==='cookies'&&!document.hidden&&!reduced.matches)t.setAttribute('seed',sd=sd%5+1)},160);}
 addEventListener('hashchange',route);
+/* easter egg: clicking the title on the scorecards view spins every card on its own axis */
+document.querySelector('.brand').addEventListener('click',e=>{
+  if(location.hash.slice(1)!==''||focused||mode!=='sheets'||reduced.matches)return;
+  e.preventDefault();selfVel=Math.min(selfVel+11.5,23);/* ~8 full turns, mostly done in under a second */ringBoost=Math.min(ringBoost+.012,.024);wake();
+});
 {const lb=document.getElementById('lb');document.body.append(lb);const li=lb.querySelector('img'),srcs=[...document.querySelectorAll('#gal img')].map(i=>i.src);let cur=0;
 const show=i=>{cur=(i+srcs.length)%srcs.length;li.src=srcs[cur];lb.classList.add('on')};
 document.querySelectorAll('#gal figure').forEach(f=>distort(f,f,0,.03));
