@@ -80,6 +80,7 @@ body.town #ring{display:none}
 .say.tsay{position:absolute;z-index:6;padding:0;pointer-events:none}
 .say.tsay .sb{white-space:normal;width:max-content;max-width:min(280px,38vw)}
 @media(max-width:600px){.say.tsay .sb{font-size:11px;line-height:1.15;padding:5px 9px;max-width:42vw}}
+.rain{position:fixed;z-index:50;pointer-events:none;height:auto}
 .walker{position:absolute;top:72%;width:max(4.2%,30px);height:auto;z-index:4;transform:translate(-50%,-100%) scaleX(var(--sx,1));cursor:pointer}
 .expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
 .tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -777,8 +778,19 @@ document.getElementById('shopview').addEventListener('click',e=>{if(!e.target.cl
 document.getElementById('svstage').style.pointerEvents='none';
 {const t=document.getElementById('wobt');let sd=1;setInterval(()=>{if(mode==='cookies'&&!document.hidden&&!reduced.matches)t.setAttribute('seed',sd=sd%5+1)},160);}
 addEventListener('hashchange',route);
+function rainCookies(){
+  const pics=[...cookies.map(c=>REAL(c.id)),...FRONTS],W=innerWidth,H=innerHeight;
+  for(let i=0;i<34;i++){
+    const im=document.createElement('img');im.src=pics[Math.floor(Math.random()*pics.length)];im.alt='';im.className='rain';
+    const sz=W<600?28+Math.random()*26:40+Math.random()*44,x=Math.random()*W,dx=(Math.random()-.5)*120,r=(Math.random()-.5)*720;
+    im.style.cssText=`width:${sz}px;left:${x}px;top:${-sz-20}px`;document.body.append(im);
+    const a=im.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${dx}px,${H+sz*2+40}px) rotate(${r}deg)`}],{duration:1400+Math.random()*1100,delay:Math.random()*2200,easing:'cubic-bezier(.4,0,.9,.6)',fill:'backwards'});
+    a.onfinish=()=>im.remove();
+  }
+}
 /* easter egg: clicking the title on the scorecards view spins every card on its own axis */
 document.querySelector('.brand').addEventListener('click',e=>{
+  if(mode==='cookies'&&!curShop&&location.hash.slice(1)==='cookies'){e.preventDefault();if(!reduced.matches)rainCookies();return}
   if(location.hash.slice(1)!==''||focused||mode!=='sheets'||reduced.matches)return;
   e.preventDefault();selfVel=Math.min(selfVel+11.5,23);/* ~8 full turns, mostly done in under a second */ringBoost=Math.min(ringBoost+.012,.024);wake();
 });
