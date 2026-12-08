@@ -35,12 +35,12 @@ header>*{pointer-events:auto}
 nav{display:flex;gap:6px;background:var(--tile);border-radius:999px;padding:4px}
 nav a{white-space:nowrap;padding:9px 16px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;min-height:40px;display:flex;align-items:center}
 nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
-body.stats header{background:var(--bg);box-shadow:0 1px 0 var(--grid);pointer-events:auto}
+body.stats header,body.about header{background:var(--bg);box-shadow:0 1px 0 var(--grid);pointer-events:auto}
 @media(max-width:600px){header{flex-direction:column;align-items:flex-start;gap:10px}.brand{font-size:22px}nav a{padding:8px 12px;font-size:14px;min-height:36px}}
 </style>
 <header>
   <a class="brand hand" href="#">code golf cookie crawl</a>
-  <nav><a href="#" id="nav-ring">Scorecards</a><a href="#cookies" id="nav-cookies">Bakeries</a><a href="#stats" id="nav-stats">Stats</a></nav>
+  <nav><a href="#" id="nav-ring">Scorecards</a><a href="#cookies" id="nav-cookies">Bakeries</a><a href="#stats" id="nav-stats">Stats</a><a href="#about" id="nav-about">About</a></nav>
 </header>
 
 <style>
@@ -258,7 +258,7 @@ body.focused #panel{transform:none}
 <style>
 #stats{position:relative;z-index:10;display:none;background:var(--bg);min-height:100vh;padding:clamp(96px,calc(var(--hh,80px) + 24px),200px) max(5vw,16px) 64px}
 body.stats #stats{display:block}
-body.stats #ring,body.stats #panel,body.stats #veil,body.stats #focus{display:none}
+body.stats #ring,body.stats #panel,body.stats #veil,body.stats #focus,body.about #ring,body.about #panel,body.about #veil,body.about #focus,body.about #town,body.about #shopview{display:none}
 .wrap{max-width:1100px;margin:0 auto}
 .lede h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
 .lede p{color:var(--mute);margin:0;max-width:640px}
@@ -297,6 +297,35 @@ svg .row{cursor:pointer}
 
 .wall a{color:inherit;text-decoration:none}
 </style>
+<style>
+#about{position:relative;z-index:10;display:none;background:var(--bg);min-height:100vh;padding:clamp(96px,calc(var(--hh,80px) + 24px),200px) max(5vw,16px) 64px}
+body.about #about{display:block}
+#about .wrap{max-width:1000px;margin:0 auto}
+#about h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px}
+#about .blurb{font-size:clamp(22px,3vw,30px);line-height:1.3;margin:0 0 32px;max-width:760px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.gal figure{margin:0;border-radius:14px;overflow:hidden;background:var(--tile);aspect-ratio:4/3;cursor:zoom-in}
+.gal figure.tall{grid-row:span 2;aspect-ratio:auto}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.gal figure:hover img{transform:scale(1.03)}
+#lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:none;place-items:center;padding:24px;cursor:zoom-out}
+#lb.on{display:grid}#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+</style>
+<section id="about" aria-label="About">
+  <div class="wrap">
+    <h1 class="hand">about</h1>
+    <p class="blurb hand">coookie crawl is when code ogolf got together on Nov 29, 2026 to eat a lot of cookies (they also deactivated a nuclear missile launch sequence)</p>
+    <div class="gal" id="gal">
+      <figure><img src="img/about/photo-1.webp" alt="" loading="eager"></figure>
+      <figure><img src="img/about/photo-4.webp" alt="" loading="eager"></figure>
+      <figure><img src="img/about/photo-2.webp" alt="" loading="eager"></figure>
+      <figure><img src="img/about/photo-5.webp" alt="" loading="eager"></figure>
+      <figure><img src="img/about/photo-3.webp" alt="" loading="eager"></figure>
+      <figure><img src="img/about/photo-6.webp" alt="" loading="eager"></figure>
+    </div>
+  </div>
+  <div id="lb" role="dialog" aria-label="Photo"><img alt=""></div>
+</section>
 <section id="stats" aria-label="Master stats">
   <div class="wrap">
     <div class="lede"><h1 id="headline">Ube Cheesecake won the crawl</h1><p id="ledeP"></p></div>
@@ -628,12 +657,13 @@ const chartRO=new ResizeObserver(()=>drawCharts());
 /* ---------- router: #  ·  #cookie-xx  ·  #stats ---------- */
 function route(){
   const h=location.hash.slice(1);
-  const isStats=h==='stats';
-  document.body.classList.toggle('stats',isStats);
+  const isStats=h==='stats',isAbout=h==='about';
+  document.body.classList.toggle('stats',isStats);document.body.classList.toggle('about',isAbout);
   const isSheetRoute=h===''||raters.some(r=>r.name===h);
   if(h==='cookies'||h.startsWith('bakery-')||(byId(h)&&mode==='cookies'))setMode('cookies');else if(isSheetRoute)setMode('sheets');
-  const tab=isStats?'stats':mode==='cookies'?'cookies':'ring';
-  ['ring','cookies','stats'].forEach(t=>document.getElementById('nav-'+t).setAttribute('aria-current',t===tab?'page':'false'));
+  const tab=isAbout?'about':isStats?'stats':mode==='cookies'?'cookies':'ring';
+  ['ring','cookies','stats','about'].forEach(t=>document.getElementById('nav-'+t).setAttribute('aria-current',t===tab?'page':'false'));
+  if(isAbout){active=false;closeCookie(true);openShop(null);scrollTo(0,0);return}
   if(isStats){active=false;closeCookie(true);openShop(null);scrollTo(0,0);requestAnimationFrame(drawCharts);return}
   if(mode==='cookies'){
     active=false;
@@ -727,12 +757,15 @@ document.getElementById('shopview').addEventListener('click',e=>{if(!e.target.cl
 document.getElementById('svstage').style.pointerEvents='none';
 {const t=document.getElementById('wobt');let sd=1;setInterval(()=>{if(mode==='cookies'&&!document.hidden&&!reduced.matches)t.setAttribute('seed',sd=sd%5+1)},160);}
 addEventListener('hashchange',route);
+{const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.getElementById('gal').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;li.src=f.querySelector('img').src;lb.classList.add('on')});
+lb.addEventListener('click',()=>lb.classList.remove('on'));addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});}
 addEventListener('resize',()=>{layout();if(focused){const id=focused.c.id;closeCookie(true);openCard(id)}});
 document.addEventListener('visibilitychange',wake);
 reduced.addEventListener?.('change',wake);
 const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setHH();addEventListener('resize',setHH);
 renderStatic();layout();route();
-{const imgs=[...spin.querySelectorAll('img'),...document.querySelectorAll('.shop img')];let done=0;const lp=document.getElementById('lp');
+{const imgs=[...spin.querySelectorAll('img'),...document.querySelectorAll('.shop img'),...document.querySelectorAll('#gal img')];let done=0;const lp=document.getElementById('lp');
 const one=p=>p.catch(()=>{}).then(()=>{done++;lp.textContent=Math.round(done/(imgs.length+1)*100)});
 Promise.all([...imgs.map(i=>one(i.decode())),one(document.fonts.ready)]).then(()=>{
   ready=true;flight=0;layout();document.body.classList.add('ready');last=performance.now();wake();
