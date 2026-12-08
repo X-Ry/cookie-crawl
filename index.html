@@ -77,10 +77,10 @@ body.town #ring{display:none}
 .tstage>svg.front{z-index:3;pointer-events:none}
 .tstage>svg{pointer-events:none}.tstage .boom{pointer-events:all;cursor:pointer}
 .tstage .gone{display:none}
-.tsay{position:absolute;z-index:6;padding:0;pointer-events:none}
-.say.tsay .sb{font-size:clamp(9px,1.35vw,17px);line-height:1.15;padding:clamp(4px,.8vw,10px) clamp(7px,1.25vw,16px);white-space:normal;width:max-content;max-width:min(280px,24vw)}
-@media(max-width:600px){.say.tsay .sb{max-width:34vw}}
-.walker{position:absolute;top:72%;width:4.2%;height:auto;z-index:4;transform:translate(-50%,-100%) scaleX(var(--sx,1));cursor:pointer}
+.say.tsay{position:absolute;z-index:6;padding:0;pointer-events:none}
+.say.tsay .sb{white-space:normal;width:max-content;max-width:min(280px,38vw)}
+@media(max-width:600px){.say.tsay .sb{font-size:11px;line-height:1.15;padding:5px 9px;max-width:42vw}}
+.walker{position:absolute;top:72%;width:max(4.2%,30px);height:auto;z-index:4;transform:translate(-50%,-100%) scaleX(var(--sx,1));cursor:pointer}
 .expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
 .tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tstage .thin{stroke-width:1.4}
@@ -575,7 +575,7 @@ function drawBubble(a,i){{
     const sb=a.querySelector('.sb'),w=sb.offsetWidth,h=sb.offsetHeight;if(!w)return;
     const cs=getComputedStyle(a),v=k=>parseFloat(cs.getPropertyValue(k));
     const lim=Math.min(w,h)/2,r1=Math.min(v('--r1'),lim),r2=Math.min(v('--r2'),lim),r3=Math.min(v('--r3'),lim),r4=Math.min(v('--r4'),lim);
-    const tx=Math.max(r4+2,Math.min(v('--tl'),w-r3-24)),tw=16,tl=14,tip=tx+(v('--tr')/40)*10+2;
+    const tx=Math.max(r4+2,Math.min(v('--tl'),w-r3-24)),tw=v('--tw')||16,tl=v('--tlen')||14,tip=tx+(v('--tr')/40)*10+2;
     const j=k=>{const z=Math.sin((i+1)*k*12.9898)*43758.5453;return (z-Math.floor(z)-.5)*3};
     const d=`M${r1},${j(1)} Q${w/2},${j(2)*1.5} ${w-r2},${j(3)} Q${w},0 ${w+j(4)},${r2} Q${w+j(5)*1.5},${h/2} ${w},${h-r3} Q${w},${h} ${w-r3},${h+j(6)} L${tx+tw},${h} L${tip},${h+tl} L${tx},${h} L${r4},${h+j(7)} Q0,${h} ${j(8)},${h-r4} Q${j(9)*1.5},${h/2} 0,${r1} Q0,0 ${r1},${j(1)}Z`;
     let svg=sb.querySelector('svg');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML='<path/>';sb.prepend(svg)}
@@ -722,9 +722,9 @@ document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.d
       const t=lines[Math.floor(Math.random()*lines.length)],seed=Math.floor(Math.random()*1e4);
       const rr=k=>{const v=Math.sin(seed*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
       bub=document.createElement('div');bub.className='say tsay hand';
-      bub.style.cssText=`--rot:${((rr(1)-.5)*4).toFixed(2)}deg;--r1:${14+rr(2)*18|0}px;--r2:${16+rr(3)*20|0}px;--r3:${12+rr(4)*18|0}px;--r4:${14+rr(5)*18|0}px;--tl:${innerWidth<600?14:22}px;--tr:${(rr(7)-.5)*30|0}deg;--ml:0%;--bw:${innerWidth<600?2:3}px;left:${x}%;top:72%`;
+      bub.style.cssText=`--rot:${((rr(1)-.5)*4).toFixed(2)}deg;--r1:${14+rr(2)*18|0}px;--r2:${16+rr(3)*20|0}px;--r3:${12+rr(4)*18|0}px;--r4:${14+rr(5)*18|0}px;--tl:${innerWidth<600?12:22}px;--tw:${innerWidth<600?9:16};--tlen:${innerWidth<600?7:14};--tr:${(rr(7)-.5)*30|0}deg;--ml:0%;--bw:${innerWidth<600?2:3}px;left:${x}%;top:72%`;
       bub.innerHTML=`<span class="sb">${esc(t)}</span>`;st.append(bub);
-      const fh=w.offsetHeight;const off=innerWidth<600?20:30;bub.style.transform=`translate(-${off}px,calc(-100% - ${fh+(innerWidth<600?14:20)}px))`;
+      const fh=w.offsetHeight;const off=innerWidth<600?16:30;bub.style.transform=`translate(-${off}px,calc(-100% - ${fh+(innerWidth<600?10:42)}px))`;
       drawBubble(bub,seed);
       setTimeout(()=>{bub?.remove();bub=null;res()},2600+t.length*45);
     });
