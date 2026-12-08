@@ -76,6 +76,7 @@ body.town #ring{display:none}
 .tstage>svg.front{z-index:3;pointer-events:none}
 .tstage>svg{pointer-events:none}.tstage .boom{pointer-events:all;cursor:pointer}
 .tstage .gone{display:none}
+.walker{position:absolute;top:72%;width:4.2%;height:auto;z-index:4;transform:translate(-50%,-100%);cursor:pointer}
 .expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
 .tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tstage .thin{stroke-width:1.4}
@@ -657,6 +658,25 @@ function openShop(b){
   document.querySelectorAll('.sv-ck').forEach(el=>{el.onclick=()=>location.hash=el.dataset.id;distort(el,el.querySelector('img'),0,.035)});
 }
 document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.dataset.b);
+/* golfers wandering the street: hop left/right a few times, then idle */
+{const st=document.querySelector('.tstage');
+  raters.forEach((r,i)=>{
+    const w=document.createElement('img');w.className='walker boom';w.dataset.g='w-'+r.name;w.alt=r.name;w.src=FACE(r.name);
+    let x=10+i*(80/(raters.length-1))+(Math.random()-.5)*6;w.style.left=x+'%';st.append(w);
+    const hop=()=>new Promise(res=>{
+      if(w.classList.contains('gone'))return;
+      const dir=x<12?1:x>88?-1:(Math.random()<.5?-1:1),n=1+Math.floor(Math.random()*5),step=2.6;
+      let k=0;
+      const one=()=>{if(w.classList.contains('gone')||k>=n)return res();
+        const nx=Math.max(4,Math.min(96,x+dir*step));if(nx===x)return res();
+        const a=w.animate([{left:x+'%',transform:'translate(-50%,-100%)'},{left:(x+nx)/2+'%',transform:'translate(-50%,calc(-100% - 22px))'},{left:nx+'%',transform:'translate(-50%,-100%)'}],{duration:300,easing:'linear'});
+        x=nx;a.onfinish=()=>{w.style.left=x+'%';k++;one()};};
+      one();
+    });
+    const loop=async()=>{while(!w.classList.contains('gone')){await new Promise(r=>setTimeout(r,500+Math.random()*14500));if(mode==='cookies'&&!document.hidden&&!reduced.matches)await hop();}};
+    loop();
+  });
+}
 {const stage=document.querySelector('.tstage');let gifBlob=null;fetch('img/expl.gif').then(r=>r.blob()).then(b=>gifBlob=b).catch(()=>{});
 document.querySelectorAll('.tstage .boom').forEach(el=>el.addEventListener('click',e=>{
   e.stopPropagation();const g=el.dataset.g,parts=[...document.querySelectorAll(`.tstage .boom[data-g="${g}"]`)];
