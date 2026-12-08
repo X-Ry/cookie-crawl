@@ -28,7 +28,7 @@
 :root{color-scheme:only light;--bg:light-dark(#fff,#121212);--tile:light-dark(#f3f3f3,#1e1e1e);--ink:light-dark(#111,#eee);--mute:light-dark(#8a8a8a,#8f8f8f);--grid:light-dark(#e6e6e6,#2c2c2c)}
 :root,:root[data-theme=dark]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Gaegu,"Comic Sans MS",cursive;overflow-x:clip}
 .hand{font-family:Gaegu,"Comic Sans MS",cursive}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
@@ -44,7 +44,7 @@ body:not(.ready) #ring{visibility:hidden}
 header{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px);pointer-events:none}
 header>*{pointer-events:auto}
 .brand{font-size:26px;font-weight:700;line-height:1;text-decoration:none;color:var(--ink)}
-.brand small{display:block;font:500 13px Jost,sans-serif;color:var(--mute)}
+.brand small{display:block;font:500 13px Gaegu,"Comic Sans MS",cursive;color:var(--mute)}
 nav{display:flex;gap:6px;background:var(--tile);border-radius:999px;padding:4px}
 nav a{white-space:nowrap;padding:9px 16px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;min-height:40px;display:flex;align-items:center}
 nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
@@ -135,7 +135,7 @@ body.inshop #shopview{display:block}
 .sv-ck .fl .rib{position:absolute;right:-2%;bottom:-4%;width:24%!important;max-width:80px;height:auto!important;max-height:none;transform:rotate(8deg);pointer-events:none}
 .sv-ck .sh{width:60%;height:14px;margin-top:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.18),transparent)}
 .sv-ck span{margin-top:8px;font-size:22px;font-weight:700}
-.sv-ck small{display:block;text-align:center;color:var(--mute);font:500 14px Jost,sans-serif}
+.sv-ck small{display:block;text-align:center;color:var(--mute);font:500 14px Gaegu,"Comic Sans MS",cursive}
 @keyframes float{0%,100%{transform:translateY(0) rotateX(14deg) rotateY(-10deg)}50%{transform:translateY(-18px) rotateX(6deg) rotateY(12deg)}}
 @keyframes in{from{opacity:0;transform:translateY(80px) scale(.6) rotate(-20deg)}}
 </style>
@@ -216,7 +216,7 @@ body.focused #panel{transform:none}
 .axis{position:relative;height:72px;margin-top:4px!important;margin-top:4px}
 .axis::before{content:"";position:absolute;left:0;right:0;top:17px;border-top:1.5px solid var(--ink)}
 .axis i{position:absolute;width:30px;height:30px}.axis i>img{width:100%;height:100%;object-fit:contain;display:block}.axis i:hover{z-index:2;transform:scale(1.5)}
-.axis i em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:12px Jost,sans-serif;color:var(--mute);font-style:normal;white-space:nowrap;opacity:0;transition:opacity .2s}
+.axis i em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:12px Gaegu,"Comic Sans MS",cursive;color:var(--mute);font-style:normal;white-space:nowrap;opacity:0;transition:opacity .2s}
 .axis:hover i em{opacity:1}
 .axis .avg{position:absolute;top:0;width:3px;height:34px;z-index:1;margin-left:-1.5px;background:var(--ink)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
@@ -265,7 +265,7 @@ body.focused #panel{transform:none}
 .fc{width:24px;height:24px;object-fit:contain;vertical-align:-7px;margin-right:6px}
 .hero{width:110px;height:110px;object-fit:contain;display:block;margin:0 0 10px;transform:rotate(-6deg)}
 .rrow{display:block;color:inherit;text-decoration:none;border-top:1.5px solid var(--grid);padding:12px 0}.rrow b{display:block;font-size:17px}.rrow .meta{display:block;margin:0 0 6px;font-size:14px}.rrow .bubble{margin:6px 0 0;font-size:18px}.rrow:hover b{text-decoration:underline}
-.bubble small{display:block;font:500 12px Jost,sans-serif;color:var(--mute);margin-top:2px}
+.bubble small{display:block;font:500 12px Gaegu,"Comic Sans MS",cursive;color:var(--mute);margin-top:2px}
 @media(max-width:760px){#panel{top:auto;width:100%;height:52vh;border-left:0;border-top:1.5px solid var(--ink);border-radius:22px 22px 0 0;padding:24px 20px;transform:translateY(105%)}#panel .close{top:16px}}
 </style>
 <div id="veil"></div>
@@ -293,7 +293,7 @@ body.stats #ring,body.stats #panel,body.stats #veil,body.stats #focus,body.about
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.tall{min-height:340px}
 .src{font-size:12px;color:var(--mute);margin-top:6px}
-svg text{font-family:Jost,sans-serif;fill:var(--ink)}
+svg text{font-family:Gaegu,"Comic Sans MS",cursive;fill:var(--ink)}
 svg .m{fill:var(--mute)}
 svg .row{cursor:pointer}
 .raters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
@@ -310,7 +310,7 @@ svg .row{cursor:pointer}
 .say:hover .sb>svg path{fill:var(--tile)}
 .say .who{display:flex;align-items:center;gap:8px;margin:24px 0 0 calc(var(--ml) + var(--tl) - 10px)}
 .say .wf{width:38px;height:38px;object-fit:contain}
-.say small{font:500 14px Jost,sans-serif;color:var(--mute)}
+.say small{font:500 14px Gaegu,"Comic Sans MS",cursive;color:var(--mute)}
 
 .wall a{color:inherit;text-decoration:none}
 </style>
