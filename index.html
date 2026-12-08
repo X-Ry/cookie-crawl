@@ -467,7 +467,7 @@ function openCard(id){
   if(solo){solo.remove();solo=null}
   if(focused&&focused!==it)closeCookie(true);
   if(focused===it)return;
-  focused=it;document.body.classList.add('focused');
+  focused=it;openedAt=performance.now();document.body.classList.add('focused');
   const r=it.el.getBoundingClientRect();
   focusLayer.append(it.el);
   const narrow=innerWidth<760;
@@ -507,12 +507,14 @@ function closeCookie(silent){
   if(solo){solo.remove();solo=null}
   document.body.classList.remove('focused');
   const it=focused;if(!it||!it.el)return;focused=null;
-  it.flip.style.transform='';it.el.style.width='';it.el.querySelector('.tag').style.display='';
+  it.el.getAnimations().forEach(a=>a.cancel());it.flip.style.transform='';it.el.style.width='';it.el.querySelector('.tag').style.display='';
   spin.append(it.el);layout();wake();
   if(!silent)ring.focus({preventScroll:true});
 }
-document.getElementById('veil').addEventListener('click',()=>location.hash=home());
-focusLayer.addEventListener('click',e=>{if(e.target.closest('.card'))location.hash=home()});
+let openedAt=0;
+document.getElementById('veil').addEventListener('click',()=>{if(performance.now()-openedAt<600)return;location.hash=home()});
+/* iOS fires the tap's click ~after the card has already moved here, so ignore clicks right after opening */
+focusLayer.addEventListener('click',e=>{if(performance.now()-openedAt<600)return;if(e.target.closest('.card'))location.hash=home()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&focused)location.hash=home()});
 
 function renderRater(r){
