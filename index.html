@@ -76,7 +76,7 @@ body.town #ring{display:none}
 .tstage>svg.front{z-index:3;pointer-events:none}
 .tstage>svg{pointer-events:none}.tstage .boom{pointer-events:all;cursor:pointer}
 .tstage .gone{display:none}
-.walker{position:absolute;top:72%;width:4.2%;height:auto;z-index:4;transform:translate(-50%,-100%);cursor:pointer}
+.walker{position:absolute;top:72%;width:4.2%;height:auto;z-index:4;transform:translate(-50%,-100%) scaleX(var(--sx,1));cursor:pointer}
 .expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
 .tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tstage .thin{stroke-width:1.4}
@@ -659,7 +659,7 @@ function openShop(b){
 }
 document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.dataset.b);
 /* golfers wandering the street: hop left/right a few times, then idle */
-{const st=document.querySelector('.tstage');
+{const st=document.querySelector('.tstage'),FACING={john:-1,carol:1,sean:-1,zarif:-1,kelly:1,ryan:-1};
   raters.forEach((r,i)=>{
     const w=document.createElement('img');w.className='walker boom';w.dataset.g='w-'+r.name;w.alt=r.name;w.src=FACE(r.name);
     let x=10+i*(80/(raters.length-1))+(Math.random()-.5)*6;w.style.left=x+'%';st.append(w);
@@ -669,7 +669,9 @@ document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.d
       let k=0;
       const one=()=>{if(w.classList.contains('gone')||k>=n)return res();
         const nx=Math.max(4,Math.min(96,x+dir*step));if(nx===x)return res();
-        const a=w.animate([{left:x+'%',transform:'translate(-50%,-100%)'},{left:(x+nx)/2+'%',transform:'translate(-50%,calc(-100% - 22px))'},{left:nx+'%',transform:'translate(-50%,-100%)'}],{duration:300,easing:'linear'});
+        const sx=dir===(FACING[r.name]||-1)?1:-1;w.style.setProperty('--sx',sx);
+        const kf=[];for(let q=0;q<=10;q++){const t=q/10;kf.push({offset:t,left:(x+(nx-x)*t)+'%',transform:`translate(-50%,calc(-100% - ${(88*t*(1-t)).toFixed(1)}px)) scaleX(${sx})`})}
+        const a=w.animate(kf,{duration:340,easing:'linear'});
         x=nx;a.onfinish=()=>{w.style.left=x+'%';k++;one()};};
       one();
     });
