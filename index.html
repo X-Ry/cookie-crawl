@@ -40,7 +40,7 @@ body.stats header{background:var(--bg);box-shadow:0 1px 0 var(--grid);pointer-ev
 </style>
 <header>
   <a class="brand hand" href="#">code golf cookie crawl</a>
-  <nav><a href="#" id="nav-ring">Scorecards</a><a href="#cookies" id="nav-cookies">Bakeries</a><a href="#stats" id="nav-stats">Master stats</a></nav>
+  <nav><a href="#" id="nav-ring">Scorecards</a><a href="#cookies" id="nav-cookies">Bakeries</a><a href="#stats" id="nav-stats">Stats</a></nav>
 </header>
 
 <style>
@@ -76,6 +76,8 @@ body.town #ring{display:none}
 .tstage>svg.front{z-index:3;pointer-events:none}
 .tstage>svg{pointer-events:none}.tstage .boom{pointer-events:all;cursor:pointer}
 .tstage .gone{display:none}
+.tsay{position:absolute;z-index:6;padding:0;pointer-events:none;max-width:min(300px,40vw)}
+.tsay .sb{font-size:17px;padding:10px 16px;white-space:normal;width:max-content;max-width:min(280px,38vw)}
 .walker{position:absolute;top:72%;width:4.2%;height:auto;z-index:4;transform:translate(-50%,-100%) scaleX(var(--sx,1));cursor:pointer}
 .expl{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated}
 .tstage .ink{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -531,8 +533,8 @@ document.getElementById('kpis').addEventListener('click',e=>{
     k.animate([{transform:'scale(.96) rotate(-1deg)'},{transform:'none'}],{duration:180,easing:'steps(3)'});
   }
 });
-function drawBubbles(){
-  document.querySelectorAll('#wall .say').forEach((a,i)=>{
+function drawBubbles(){document.querySelectorAll('#wall .say').forEach((a,i)=>drawBubble(a,i))}
+function drawBubble(a,i){{
     const sb=a.querySelector('.sb'),w=sb.offsetWidth,h=sb.offsetHeight;if(!w)return;
     const cs=getComputedStyle(a),v=k=>parseFloat(cs.getPropertyValue(k));
     const lim=Math.min(w,h)/2,r1=Math.min(v('--r1'),lim),r2=Math.min(v('--r2'),lim),r3=Math.min(v('--r3'),lim),r4=Math.min(v('--r4'),lim);
@@ -541,7 +543,7 @@ function drawBubbles(){
     const d=`M${r1},${j(1)} Q${w/2},${j(2)*1.5} ${w-r2},${j(3)} Q${w},0 ${w+j(4)},${r2} Q${w+j(5)*1.5},${h/2} ${w},${h-r3} Q${w},${h} ${w-r3},${h+j(6)} L${tx+tw},${h} L${tip},${h+tl} L${tx},${h} L${r4},${h+j(7)} Q0,${h} ${j(8)},${h-r4} Q${j(9)*1.5},${h/2} 0,${r1} Q0,0 ${r1},${j(1)}Z`;
     let svg=sb.querySelector('svg');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML='<path/>';sb.prepend(svg)}
     svg.setAttribute('width',w);svg.setAttribute('height',h);svg.firstChild.setAttribute('d',d);
-  });
+  }
 }
 {const wr=new ResizeObserver(()=>drawBubbles());wr.observe(document.getElementById('wall'));}
 function renderStatic(){
@@ -675,7 +677,20 @@ document.querySelectorAll('.shop').forEach(el=>el.onclick=()=>location.hash=el.d
         x=nx;a.onfinish=()=>{w.style.left=x+'%';k++;one()};};
       one();
     });
-    const loop=async()=>{while(!w.classList.contains('gone')){await new Promise(r=>setTimeout(r,500+Math.random()*14500));if(mode==='cookies'&&!document.hidden&&!reduced.matches)await hop();}};
+    const lines=cookies.flatMap(c=>c.notesList.filter(n=>n.who===r.name).map(n=>n.t));
+    let bub=null;
+    const say=()=>new Promise(res=>{
+      const t=lines[Math.floor(Math.random()*lines.length)],seed=Math.floor(Math.random()*1e4);
+      const rr=k=>{const v=Math.sin(seed*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+      bub=document.createElement('div');bub.className='say tsay hand';
+      bub.style.cssText=`--rot:${((rr(1)-.5)*4).toFixed(2)}deg;--r1:${14+rr(2)*18|0}px;--r2:${16+rr(3)*20|0}px;--r3:${12+rr(4)*18|0}px;--r4:${14+rr(5)*18|0}px;--tl:22px;--tr:${(rr(7)-.5)*30|0}deg;--ml:0%;--bw:3px;left:${x}%;top:72%`;
+      bub.innerHTML=`<span class="sb">${esc(t)}</span>`;st.append(bub);
+      const fh=w.offsetHeight;bub.style.transform=`translate(-30px,calc(-100% - ${fh+20}px))`;
+      drawBubble(bub,seed);
+      setTimeout(()=>{bub?.remove();bub=null;res()},2600+t.length*45);
+    });
+    new MutationObserver(()=>{if(w.classList.contains('gone')){bub?.remove();bub=null}}).observe(w,{attributes:true,attributeFilter:['class']});
+    const loop=async()=>{while(!w.classList.contains('gone')){await new Promise(r=>setTimeout(r,500+Math.random()*14500));if(mode==='cookies'&&!document.hidden&&!w.classList.contains('gone')){if(lines.length&&Math.random()<.25)await say();else if(!reduced.matches)await hop();}}};
     loop();
   });
 }
