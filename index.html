@@ -629,7 +629,7 @@ function drawCat(){
   const order=[...cookies].sort((a,b)=>(a.id===hl)-(b.id===hl));
   order.forEach(c=>{const on=c.id===hl;const pts=CATS.map((k,i)=>`${x(i)},${y(c.avg[k])}`).join(' ');
     g+=`<g class="row" data-id="${c.id}"><polyline points="${pts}" fill="none" stroke="${on?'var(--ink)':'#c4c4c4'}" stroke-width="${on?3:1.5}"/>${CATS.map((k,i)=>`<circle cx="${x(i)}" cy="${y(c.avg[k])}" r="${on?4.5:2.5}" fill="${on?'var(--ink)':'#c4c4c4'}"/>`).join('')}
-    ${on?`<text x="${sm?W-R:W-R+10}" y="${sm?y(c.avg.aesthetic)-12:y(c.avg.aesthetic)+5}" text-anchor="${sm?'end':'start'}" font-size="14" font-weight="700">${esc(c.name.split(' ').slice(0,2).join(' '))}</text>`:''}</g>`});
+    ${on?`<text x="${sm?W-R:W-R+10}" y="${sm?y(c.avg.aesthetic)-12:y(c.avg.aesthetic)+5}" text-anchor="${sm?'end':'start'}" font-size="14" font-weight="700">${esc(c.name.replace(/ Chocolate Chip$/,''))}</text>`:''}</g>`});
   s.innerHTML=g;bindRows(s);
   document.getElementById('catTitle').textContent=`By category · ${byId(hl).name}`;
 }
