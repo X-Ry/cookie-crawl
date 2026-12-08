@@ -757,9 +757,11 @@ document.getElementById('shopview').addEventListener('click',e=>{if(!e.target.cl
 document.getElementById('svstage').style.pointerEvents='none';
 {const t=document.getElementById('wobt');let sd=1;setInterval(()=>{if(mode==='cookies'&&!document.hidden&&!reduced.matches)t.setAttribute('seed',sd=sd%5+1)},160);}
 addEventListener('hashchange',route);
-{const lb=document.getElementById('lb'),li=lb.querySelector('img');
-document.getElementById('gal').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;li.src=f.querySelector('img').src;lb.classList.add('on')});
-lb.addEventListener('click',()=>lb.classList.remove('on'));addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});}
+{const lb=document.getElementById('lb'),li=lb.querySelector('img'),srcs=[...document.querySelectorAll('#gal img')].map(i=>i.src);let cur=0;
+const show=i=>{cur=(i+srcs.length)%srcs.length;li.src=srcs[cur];lb.classList.add('on')};
+document.getElementById('gal').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;show(srcs.indexOf(f.querySelector('img').src))});
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');else if(e.key==='ArrowRight'){e.preventDefault();show(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();show(cur-1)}});}
 addEventListener('resize',()=>{layout();if(focused){const id=focused.c.id;closeCookie(true);openCard(id)}});
 document.addEventListener('visibilitychange',wake);
 reduced.addEventListener?.('change',wake);
