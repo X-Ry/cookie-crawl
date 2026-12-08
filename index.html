@@ -551,13 +551,13 @@ function renderStatic(){
     [f2(top.score),`top cookie · ${esc(top.name)}`,REAL(top.id)],
     [f1(topB.avgOverall),`best bakery · ${esc(topB.name)}`,`img/shop-${({'bakery-1':'beatrix','bakery-2':'levain','bakery-3':'sarima'})[topB.id]}.webp`],
     [f2(val.perDollar),`most points per dollar · ${esc(val.name)}`,REAL(val.id)],
-    [`${contro.spread} pts`,`biggest disagreement · ${esc(contro.name)}`,REAL(contro.id)]
+    [`${contro.spread} pts`,`most controversial · ${esc(contro.name)}`,REAL(contro.id)]
   ].map(([b,s,im],i)=>`<div class="kw"><div class="kpi"><img class="ki" src="${im}" alt=""><b>${b}</b><span>${s}</span></div>${i<2?'<img class="rib" src="img/ribbon.webp" alt="#1">':''}</div>`).join('');
   document.querySelectorAll('#kpis .kpi').forEach(el=>distort(el,el.querySelector('.ki'),0,.035));
   document.getElementById('raters').innerHTML=raterAvg.map(r=>`<a href="#${esc(r.name)}" class="rater"><img class="av" src="${FACE(esc(r.name))}" alt=""><b>${f2(r.avg)}</b><span>${esc(r.name)} · ${r.n} ratings</span></a>`).join('')+raters.filter(r=>r.commentsOnly).map(r=>`<a href="#${esc(r.name)}" class="rater"><img class="av" src="${FACE(esc(r.name))}" alt=""><b>–</b><span>${esc(r.name)} · comments only</span></a>`).join('');
   document.querySelectorAll('#raters .rater').forEach(el=>distort(el,el.querySelector('.av'),0,.035));
   const cv=contro.ratings[contro.spreadCat].map((v,i)=>({v,n:raters[i].name})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
-  document.getElementById('contro').textContent=`Most divisive: ${contro.name} on ${contro.spreadCat}, from ${cv[0].n}'s ${cv[0].v} to ${cv.at(-1).n}'s ${cv.at(-1).v}.`;
+  document.getElementById('contro').textContent=`Most controversial: ${contro.name} on ${contro.spreadCat}, from ${cv[0].n}'s ${cv[0].v} to ${cv.at(-1).n}'s ${cv.at(-1).v}.`;
   document.getElementById('wall').innerHTML=cookies.flatMap(c=>c.notesList.map(n=>({c,n}))).map(({c,n},i)=>{const r=k=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
     const st=`--rot:${((r(1)-.5)*4).toFixed(2)}deg;--r1:${14+r(2)*22|0}px;--r2:${18+r(3)*26|0}px;--r3:${12+r(4)*24|0}px;--r4:${16+r(5)*22|0}px;--tl:${16+r(6)*40|0}px;--tr:${(r(7)-.5)*40|0}deg;--ml:${r(8)*14|0}%;--bw:${2.5+r(9)*1.5}px`;
     return `<a href="#${c.id}" class="say" style="${st}"><span class="sb">${esc(n.t)}</span><span class="who">${fimg(n.who,'wf')}<small>${esc(n.who)} on ${esc(c.name)}</small></span></a>`}).join('');
