@@ -514,7 +514,6 @@ function renderPanel(c){
   <table class="sc"><thead><tr><th></th>${CATS.map(k=>`<th>${k==='aesthetic'?'look':k}</th>`).join('')}<th>avg</th></tr></thead><tbody>
   ${scorers.map(r=>({r,v:CATS.map(k=>c.ratings[k][r.i])})).filter(x=>x.v.some(v=>v!=null)).map(x=>({...x,m:mean(x.v)})).sort((a,b)=>b.m-a.m).map(({r,v,m})=>`<tr><td class="who">${fimg(r.name)}${esc(r.name)}</td>${v.map((n,j)=>`<td class="cell${n!=null&&n>=c.avg[CATS[j]]?' hi':''}"><span style="width:${(n??0)*10}%"></span><b>${n??'–'}</b></td>`).join('')}<td class="rm">${f1(m)}</td></tr>`).join('')}
   </tbody><tfoot><tr><td class="who">average</td>${CATS.map(k=>`<td class="cell avgc"><span style="width:${c.avg[k]*10}%"></span><b>${f1(c.avg[k])}</b></td>`).join('')}<td class="rm"><b>${f2(c.score)}</b></td></tr></tfoot></table>
-  <p class="meta" style="font-size:13px;margin-top:6px">Bars are out of 10; bold means at or above the cookie's average. Sorted by each person's average.</p>
   <h3>What people said</h3>
   <div class="hand">${c.notesList.length?c.notesList.map(n=>`<p class="bubble">${esc(n.t)}<small>${fimg(n.who)}${esc(n.who)}</small></p>`).join(''):'<p class="meta">No notes.</p>'}</div>`;
   panel.querySelector('.close').onclick=()=>location.hash=home();panel.scrollTop=0;
